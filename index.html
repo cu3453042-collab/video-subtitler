@@ -21,6 +21,7 @@
     .btn-primary { background: linear-gradient(135deg, #38bdf8, #a855f7); color: #fff; flex: 1; }
     .btn-stop { background: var(--danger); color: #fff; display: none; }
     .btn-fs { background: #0284c7; color: #fff; padding: 7px 12px; font-size: 13px; border-radius: 8px; }
+    .btn-clean { background: #475569; color: #f8fafc; padding: 6px 10px; font-size: 12px; border-radius: 7px; }
     .btn-srt { background: #334155; color: #fff; }
     .btn-export { background: var(--success); color: #052e16; flex: 1; }
     #statusBox { background: #020617; border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: 8px; font-size: 13px; color: var(--accent); margin-bottom: 14px; line-height: 1.5; }
@@ -84,7 +85,7 @@
   <div class="row">
     <label class="chk-label">
       <input type="checkbox" id="enableOcr" checked>
-      <span>✨ 同時掃描翻譯「畫面上的無聲花字」（置頂顯示純繁體中文，不重複顯示原文）</span>
+      <span>✨ 同時掃描翻譯「畫面上的無聲花字」（置頂顯示純繁體中文，已內建無人聲幻覺過濾）</span>
     </label>
   </div>
   <div class="row">
@@ -97,7 +98,7 @@
 </div>
 
 <div id="statusBox">
-  <div id="statusText">請貼上金鑰並選擇影片（支持全螢幕雙語預覽、下載 SRT 與燒錄影片）。</div>
+  <div id="statusText">請貼上金鑰並選擇影片（已自動過濾無聲片段的「大家好／안녕하세요」AI 幻覺字幕）。</div>
   <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
 </div>
 
@@ -134,8 +135,9 @@
 </div>
 
 <div class="panel" id="editorPanel" style="display:none;">
-  <div style="font-size:13px; color:var(--sub); margin-bottom:8px;">
-    ✏️ <b>雙軌校對區</b>（藍框＝人聲雙語放下方；橘框＝畫面花字純中文放上方。直接修改文字後，全螢幕預覽會同步更新）：
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+    <span style="font-size:13px; color:var(--sub);">✏️ <b>雙軌校對區</b>（藍框＝人聲雙語放下方；橘框＝畫面花字純中文放上方）：</span>
+    <button id="cleanHallucinationBtn" class="btn-clean">🧹 一鍵清除重複幻覺句</button>
   </div>
   <div id="subList"></div>
 </div>
@@ -166,6 +168,7 @@
   const exportVideoBtn = document.getElementById('exportVideoBtn');
   const editorPanel = document.getElementById('editorPanel');
   const subListDiv = document.getElementById('subList');
+  const cleanHallucinationBtn = document.getElementById('cleanHallucinationBtn');
 
   groqKeyInput.value = localStorage.getItem('groq_api_key') || '';
   geminiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
@@ -282,7 +285,6 @@
     const t = videoPlayer.currentTime;
     const order = subOrderSelect.value;
 
-    // 下方人聲（依樣式設定顯示雙語或純中文）
     const activeAudio = subtitles.find(s => s.type !== 'ocr' && t >= s.start && t <= s.end);
     if (activeAudio) {
       if (order === 'zh_only') {
@@ -296,7 +298,6 @@
       ovBottomBox.innerHTML = '';
     }
 
-    // 上方畫面花字（固定只顯示純繁體中文）
     const activeOcr = subtitles.find(s => s.type === 'ocr' && t >= s.start && t <= s.end);
     if (activeOcr) {
       ovTopBox.innerHTML = `<span class="ov-text ov-ocr-zh">${escapeHtml(activeOcr.zh)}</span>`;
@@ -333,6 +334,7 @@
     analyzeBtn.disabled = false;
   };
 
+  // 提取 16kHz 單聲道 WAV 並保留原始波形陣列供靜音音量比對
   async function extractMono16kWav(file) {
     setStatus('階段 1/3：正在提取音軌（約 3～5 秒）...', 8);
     try {
@@ -379,15 +381,69 @@
         const s = Math.max(-1, Math.min(1, channelData[i]));
         view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
       }
-      return new Blob([wavBuffer], { type: 'audio/wav' });
+      return {
+        blob: new Blob([wavBuffer], { type: 'audio/wav' }),
+        samples: channelData,
+        sampleRate: targetRate
+      };
     } catch (e) {
       return null;
     }
   }
 
-  async function transcribeAudioWithTimestamps(wavBlob) {
-    if (!wavBlob || abortFlag) return [];
-    setStatus('階段 1/3：正在聽寫人聲對話與時間軸...', 22);
+  // 計算特定時間區段的 RMS 音量（過濾完全沒聲音卻硬生字幕的片段）
+  function getSegmentRms(samples, sampleRate, startSec, endSec) {
+    if (!samples) return 1;
+    const sIdx = Math.max(0, Math.floor(startSec * sampleRate));
+    const eIdx = Math.min(samples.length, Math.ceil(endSec * sampleRate));
+    if (eIdx <= sIdx) return 0;
+    let sumSq = 0;
+    let count = 0;
+    for (let i = sIdx; i < eIdx; i += 4) {
+      sumSq += samples[i] * samples[i];
+      count++;
+    }
+    return count > 0 ? Math.sqrt(sumSq / count) : 0;
+  }
+
+  // 偵測 Whisper 靜音幻覺（重複問候語、無聲高機率、常見片尾/BGM 幻覺詞）
+  function isWhisperHallucination(seg, samples, sampleRate) {
+    const text = (seg.orig || '').trim();
+    if (!text) return true;
+
+    // 1. 檢查同一句話/短語連續重複 2 次以上（例如「안녕하세요. 안녕하세요. 안녕하세요.」）
+    const parts = text.split(/[.!?。！？,\s]+/).map(p => p.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      const uniqueParts = new Set(parts);
+      if (uniqueParts.size === 1) return true;
+    }
+    if (/(.{2,15})\1{2,}/.test(text.replace(/[\s.!?。！？]/g, ''))) return true;
+
+    // 2. 檢查 Whisper 內建無人聲機率（no_speech_prob > 0.55 且信心度低）
+    const noSpeech = typeof seg.no_speech_prob === 'number' ? seg.no_speech_prob : 0;
+    const logProb = typeof seg.avg_logprob === 'number' ? seg.avg_logprob : 0;
+    if (noSpeech > 0.55 && logProb < -0.7) return true;
+    if (noSpeech > 0.75) return true;
+
+    // 3. 常見 BGM 幻覺詞（單獨出現「안녕하세요 / 감사합니다 / MBC / 시청해 주셔서 감사합니다 / Thank you」等）
+    const cleanText = text.replace(/[\s.!?。！？~～♪♫]/g, '');
+    const commonHallucinations = [
+      '안녕하세요', '감사합니다', '시청해주셔서감사합니다', '구독과좋아요',
+      '자막제공', '한글자막', '번역', 'MBC', 'KBS', 'SBS', 'tvN', 'JTBC',
+      'Thankyou', 'Thanksforwatching', 'Subtitlesby', 'ご視聴ありがとうございました'
+    ];
+    if (commonHallucinations.some(h => cleanText === h || cleanText === h + h)) return true;
+
+    // 4. 實際音量過低（幾乎無聲，RMS < 0.008）
+    const rms = getSegmentRms(samples, sampleRate, seg.start, seg.end);
+    if (rms < 0.008) return true;
+
+    return false;
+  }
+
+  async function transcribeAudioWithTimestamps(audioData) {
+    if (!audioData || !audioData.blob || abortFlag) return [];
+    setStatus('階段 1/3：正在聽寫人聲對話並過濾靜音幻覺...', 22);
     const keys = getKeys(groqKeyInput);
     const startIdx = groqIdx++;
     const models = ['whisper-large-v3', 'whisper-large-v3-turbo'];
@@ -397,7 +453,7 @@
       for (const model of models) {
         try {
           const fd = new FormData();
-          fd.append('file', wavBlob, 'audio.wav');
+          fd.append('file', audioData.blob, 'audio.wav');
           fd.append('model', model);
           fd.append('response_format', 'verbose_json');
           fd.append('timestamp_granularities[]', 'segment');
@@ -412,6 +468,13 @@
           const data = await res.json();
           if (res.ok && Array.isArray(data.segments)) {
             return data.segments
+              .filter(seg => !isWhisperHallucination({
+                start: seg.start,
+                end: seg.end,
+                orig: seg.text,
+                no_speech_prob: seg.no_speech_prob,
+                avg_logprob: seg.avg_logprob
+              }, audioData.samples, audioData.sampleRate))
               .map(seg => ({ start: seg.start, end: seg.end, orig: (seg.text || '').trim(), zh: '', type: 'audio' }))
               .filter(seg => seg.orig.length > 0);
           }
@@ -448,6 +511,7 @@
       setStatus(`階段 2/3：Gemini 正在翻譯人聲對話（第 ${i + 1}～${Math.min(i + batchSize, segments.length)} 句）...`, 38);
       const batch = segments.slice(i, i + batchSize).map((s, idx) => ({ id: i + idx, text: s.orig }));
       const prompt = `你是一位專業影視字幕組譯者。請將以下帶有編號的語音辨識台詞，結合前後文自動修正同音錯字並翻成自然道地的台灣「繁體中文」。
+若某句明顯是語音辨識在無聲背景音時產生的重複幻覺（例如「안녕하세요. 안녕하세요.」或無意義重複字），請將該句的 "zh" 設為空字串 ""。
 嚴格回傳 JSON 陣列：[{"id": 整數, "corrected_orig": "修正後原文", "zh": "繁體中文翻譯"}]。
 ${hint}${JSON.stringify(batch)}`;
 
@@ -480,6 +544,10 @@ ${hint}${JSON.stringify(batch)}`;
           }
         }
       }
+    }
+    // 剔除被 Gemini 判定為空字串（幻覺）的句子
+    for (let i = segments.length - 1; i >= 0; i--) {
+      if (!segments[i].zh) segments.splice(i, 1);
     }
   }
 
@@ -627,7 +695,6 @@ ${hint}`;
       const isOcr = sub.type === 'ocr';
       const item = document.createElement('div');
       item.className = isOcr ? 'sub-item is-ocr' : 'sub-item';
-      // 畫面花字在編輯區只顯示中文翻譯（附帶辨識到的原文參考標籤，不建立原文輸入框）
       item.innerHTML = isOcr
         ? `
           <div class="sub-time">
@@ -678,6 +745,21 @@ ${hint}`;
     syncNativeVttTrack();
   };
 
+  cleanHallucinationBtn.onclick = () => {
+    const before = subtitles.length;
+    subtitles = subtitles.filter(s => {
+      if (s.type === 'ocr') return true;
+      const parts = (s.orig || '').split(/[.!?。！？,\s]+/).map(p => p.trim()).filter(Boolean);
+      if (parts.length >= 2 && new Set(parts).size === 1) return false;
+      if (/(.{2,15})\1{2,}/.test((s.zh || '').replace(/[\s.!?。！？]/g, ''))) return false;
+      return true;
+    });
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+    alert(`已自動清除了 ${before - subtitles.length} 句重複幻覺字幕！`);
+  };
+
   analyzeBtn.onclick = async () => {
     if (!getKeys(groqKeyInput).length || !getKeys(geminiKeyInput).length) {
       return alert('請先在上方貼上 Groq Key 與 Gemini Key！');
@@ -690,12 +772,12 @@ ${hint}`;
     cancelBtn.style.display = 'inline-block';
 
     try {
-      const wavBlob = await extractMono16kWav(file);
-      if (wavBlob && wavBlob.size > 24.5 * 1024 * 1024) {
+      const audioData = await extractMono16kWav(file);
+      if (audioData && audioData.blob.size > 24.5 * 1024 * 1024) {
         throw new Error('提取後的音軌超過 24.5 MB（約 13 分鐘），請先裁切為 12 分鐘以內再上傳。');
       }
 
-      const audioSegments = await transcribeAudioWithTimestamps(wavBlob);
+      const audioSegments = await transcribeAudioWithTimestamps(audioData);
       await translateAudioSegments(audioSegments);
       const ocrSegments = await extractAndTranslateOcrSubtitles(audioSegments);
 
@@ -707,7 +789,7 @@ ${hint}`;
       updateLiveOverlay();
       syncNativeVttTrack();
       renderSubtitleEditor();
-      setStatus(`✅ 完成！共辨識 ${audioSegments.length} 句人聲雙語 ＋ ${ocrSegments.length} 句畫面花字（純中文）。點擊「⛶ 全螢幕雙語預覽」即可觀看！`, 100);
+      setStatus(`✅ 完成！共辨識 ${audioSegments.length} 句人聲雙語 ＋ ${ocrSegments.length} 句畫面花字（已自動過濾無聲幻覺）。`, 100);
     } catch (err) {
       if (!abortFlag) setStatus(`❌ 發生錯誤：${err.message}`);
     } finally {
@@ -716,7 +798,6 @@ ${hint}`;
     }
   };
 
-  // 下載 .SRT 字幕檔（畫面花字僅輸出純中文，人聲依選擇輸出雙語）
   downloadSrtBtn.onclick = () => {
     if (!subtitles.length) return alert('請先生成字幕！');
     const order = subOrderSelect.value;
@@ -817,7 +898,6 @@ ${hint}`;
         const maxW = w * 0.9;
         ctx.textAlign = 'center';
 
-        // 1. 繪製人聲字幕（下方，雙語或純中文）
         const activeAudio = subtitles.find(s => s.type !== 'ocr' && t >= s.start && t <= s.end);
         if (activeAudio) {
           ctx.textBaseline = 'bottom';
@@ -840,7 +920,6 @@ ${hint}`;
           }
         }
 
-        // 2. 繪製畫面花字（上方置頂，固定只燒錄純繁體中文）
         const activeOcr = subtitles.find(s => s.type === 'ocr' && t >= s.start && t <= s.end);
         if (activeOcr) {
           ctx.textBaseline = 'top';

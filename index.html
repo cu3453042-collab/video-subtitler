@@ -3,30 +3,47 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI 超精準雙語字幕 & 影片壓製器</title>
+  <title>AI 語音＋畫面花字 雙軌雙語字幕器</title>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --gemini: #a855f7; --success: #10b981; --danger: #ef4444; }
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --gemini: #a855f7; --ocr: #f59e0b; --success: #10b981; --danger: #ef4444; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; max-width: 900px; margin-inline: auto; }
-    h1 { font-size: 20px; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; }
+    h1 { font-size: 20px; margin: 0 0 12px 0; }
     .panel { background: var(--card); padding: 14px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 14px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
     .row:last-child { margin-bottom: 0; }
-    input[type="password"], input[type="text"], select { background: var(--bg); color: var(--text); border: 1px solid #475569; padding: 9px 11px; border-radius: 8px; font-size: 13px; flex: 1; min-width: 180px; }
+    input[type="password"], input[type="text"], select { background: var(--bg); color: var(--text); border: 1px solid #475569; padding: 9px 11px; border-radius: 8px; font-size: 13px; flex: 1; min-width: 170px; }
     input[type="file"] { background: var(--bg); color: var(--text); border: 1px dashed #64748b; padding: 10px; border-radius: 8px; width: 100%; font-size: 13px; cursor: pointer; }
-    button { padding: 11px 16px; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; transition: opacity 0.15s; }
+    .chk-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #fde68a; background: #1e1b18; border: 1px solid #78350f; padding: 8px 12px; border-radius: 8px; cursor: pointer; width: 100%; }
+    .chk-label input { width: 16px; height: 16px; accent-color: var(--ocr); cursor: pointer; }
+    button { padding: 11px 16px; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: linear-gradient(135deg, #38bdf8, #a855f7); color: #fff; flex: 1; }
+    .btn-stop { background: var(--danger); color: #fff; display: none; }
     .btn-srt { background: #334155; color: #fff; }
     .btn-export { background: var(--success); color: #052e16; flex: 1; }
     #statusBox { background: #020617; border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: 8px; font-size: 13px; color: var(--accent); margin-bottom: 14px; line-height: 1.5; }
     .progress-wrap { width: 100%; height: 6px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 8px; display: none; }
-    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #10b981); transition: width 0.2s; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #f59e0b, #10b981); transition: width 0.2s; }
     .preview-box { display: none; flex-direction: column; gap: 10px; align-items: center; }
-    video, canvas { max-width: 100%; max-height: 360px; border-radius: 10px; background: #000; border: 1px solid #334155; }
+
+    /* 即時雙軌字幕預覽容器 */
+    .video-stage { position: relative; width: 100%; max-width: 720px; background: #000; border-radius: 10px; overflow: hidden; border: 1px solid #334155; }
+    .video-stage video { width: 100%; max-height: 400px; display: block; }
+    .overlay-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 16px 38px 16px; text-align: center; }
+    .ov-box { display: flex; flex-direction: column; gap: 2px; align-items: center; }
+    .ov-text { display: inline-block; padding: 2px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.68); text-shadow: 0 1px 3px #000, 0 0 6px #000; line-height: 1.35; max-width: 94%; word-break: break-word; }
+    .ov-zh { font-size: 17px; font-weight: 700; color: #fff; }
+    .ov-orig { font-size: 13px; font-weight: 600; color: #fde047; }
+    .ov-ocr-zh { font-size: 16px; font-weight: 700; color: #fef08a; }
+    .ov-ocr-orig { font-size: 12px; font-weight: 600; color: #e2e8f0; }
+
     #subList { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
     .sub-item { background: var(--bg); border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .sub-item.is-ocr { border-left: 4px solid var(--ocr); }
+    .sub-item:not(.is-ocr) { border-left: 4px solid var(--accent); }
     .sub-time { font-size: 12px; color: var(--accent); font-family: monospace; display: flex; justify-content: space-between; }
+    .sub-item.is-ocr .sub-time { color: var(--ocr); }
     .sub-item input { width: 100%; min-width: 0; padding: 6px 8px; font-size: 14px; }
     .sub-item input.zh-input { font-weight: 600; color: #fff; border-color: #475569; }
     .sub-item input.orig-input { color: var(--sub); font-size: 13px; border-color: #334155; }
@@ -36,7 +53,7 @@
 </head>
 <body>
 
-<h1>🎬 AI 超精準雙語字幕 & 影片壓製器</h1>
+<h1>🎬 AI 語音＋畫面花字 雙軌雙語字幕器</h1>
 
 <div class="panel">
   <div class="row">
@@ -50,36 +67,50 @@
       <option value="en">英文影片 → 繁中＋英文雙語</option>
       <option value="ja">日文影片 → 繁中＋日文雙語</option>
     </select>
-    <input type="text" id="contextHint" placeholder="場景/人名提示（選填，例：鄭恩地演唱會談話、提到粉絲與搶票）">
+    <input type="text" id="contextHint" placeholder="場景/人名提示（選填，例：韓綜花字、演唱會 VCR）">
+  </div>
+  <div class="row">
+    <label class="chk-label">
+      <input type="checkbox" id="enableOcr" checked>
+      <span>✨ 同時掃描翻譯「畫面上的無聲花字」（每 2 秒抽樣掃描，防卡死極速版）</span>
+    </label>
   </div>
   <div class="row">
     <input type="file" id="videoFile" accept="video/*">
   </div>
   <div class="row">
-    <button id="analyzeBtn" class="btn-primary">1. 開始辨識並生成高精準雙語字幕</button>
+    <button id="analyzeBtn" class="btn-primary">1. 開始辨識語音與畫面花字</button>
+    <button id="cancelBtn" class="btn-stop">停止處理</button>
   </div>
 </div>
 
 <div id="statusBox">
-  <div id="statusText">請先貼上兩把金鑰並選擇影片檔案（建議單支 15 分鐘以內，精準度最高）。</div>
+  <div id="statusText">請貼上金鑰並選擇影片（辨識完成後可直接在上方播放器即時預覽雙語字幕效果）。</div>
   <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
 </div>
 
 <div class="panel preview-box" id="actionPanel">
-  <video id="videoPlayer" controls playsinline></video>
+  <!-- 即時雙語字幕預覽舞台 -->
+  <div class="video-stage">
+    <video id="videoPlayer" controls playsinline></video>
+    <div class="overlay-layer" id="overlayLayer">
+      <div class="ov-box" id="ovTopBox"></div>
+      <div class="ov-box" id="ovBottomBox"></div>
+    </div>
+  </div>
   <canvas id="renderCanvas" style="display:none;"></canvas>
 
   <div class="style-opts" style="width:100%;">
-    <span>燒錄字幕樣式：</span>
+    <span>字幕排列樣式（預覽與下載同步）：</span>
     <select id="subOrder">
       <option value="zh_top">中文在上 ＋ 原文在下（推薦）</option>
       <option value="orig_top">原文在上 ＋ 中文在下</option>
-      <option value="zh_only">僅燒錄繁體中文</option>
+      <option value="zh_only">僅顯示繁體中文</option>
     </select>
     <select id="subSize">
-      <option value="1">字幕大小：標準</option>
-      <option value="1.25">字幕大小：偏大</option>
-      <option value="0.82">字幕大小：偏小</option>
+      <option value="1">燒錄字體：標準</option>
+      <option value="1.25">燒錄字體：偏大</option>
+      <option value="0.82">燒錄字體：偏小</option>
     </select>
   </div>
 
@@ -91,7 +122,7 @@
 
 <div class="panel" id="editorPanel" style="display:none;">
   <div style="font-size:13px; color:var(--sub); margin-bottom:8px;">
-    ✏️ <b>字幕校對區</b>（可直接點擊任何一句修改錯字，修改後下載 SRT 與燒錄影片都會自動套用）：
+    ✏️ <b>雙軌校對區</b>（藍框＝人聲放下方；橘框＝畫面花字放上方。直接修改文字後，上方播放器預覽會同步更新）：
   </div>
   <div id="subList"></div>
 </div>
@@ -101,13 +132,17 @@
   const geminiKeyInput = document.getElementById('geminiKey');
   const srcLangSelect = document.getElementById('srcLang');
   const contextHintInput = document.getElementById('contextHint');
+  const enableOcrChk = document.getElementById('enableOcr');
   const videoFileInput = document.getElementById('videoFile');
   const analyzeBtn = document.getElementById('analyzeBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
   const statusText = document.getElementById('statusText');
   const progressWrap = document.getElementById('progressWrap');
   const progressBar = document.getElementById('progressBar');
   const actionPanel = document.getElementById('actionPanel');
   const videoPlayer = document.getElementById('videoPlayer');
+  const ovTopBox = document.getElementById('ovTopBox');
+  const ovBottomBox = document.getElementById('ovBottomBox');
   const renderCanvas = document.getElementById('renderCanvas');
   const subOrderSelect = document.getElementById('subOrder');
   const subSizeSelect = document.getElementById('subSize');
@@ -116,16 +151,16 @@
   const editorPanel = document.getElementById('editorPanel');
   const subListDiv = document.getElementById('subList');
 
-  // 沿用本機儲存的金鑰
   groqKeyInput.value = localStorage.getItem('groq_api_key') || '';
   geminiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
   groqKeyInput.addEventListener('change', () => localStorage.setItem('groq_api_key', groqKeyInput.value.trim()));
   geminiKeyInput.addEventListener('change', () => localStorage.setItem('gemini_api_key', geminiKeyInput.value.trim()));
 
-  let subtitles = []; // [{ start, end, orig, zh }]
+  let subtitles = [];
   let videoObjectUrl = null;
   let groqIdx = 0;
   let gemIdx = 0;
+  let abortFlag = false;
 
   function getKeys(input) {
     return input.value.split(',').map(k => k.trim()).filter(Boolean);
@@ -141,6 +176,75 @@
     }
   }
 
+  // 帶有超時自動跳過的 fetch 工具（徹底杜絕網路卡死）
+  async function fetchWithTimeout(url, options, timeoutMs = 15000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timer);
+      return res;
+    } catch (e) {
+      clearTimeout(timer);
+      throw e;
+    }
+  }
+
+  // 帶有 1.5 秒超時保護的影片跳轉工具（徹底杜絕手機瀏覽器 seek 卡死）
+  function seekVideoSafe(video, targetSec) {
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        video.removeEventListener('seeked', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, 1500);
+      video.addEventListener('seeked', () => {
+        clearTimeout(timer);
+        finish();
+      }, { once: true });
+      video.currentTime = targetSec;
+    });
+  }
+
+  // 即時播放器疊加字幕預覽（按播放時同步渲染雙軌字幕）
+  function updateLiveOverlay() {
+    const t = videoPlayer.currentTime;
+    const order = subOrderSelect.value;
+
+    const activeAudio = subtitles.find(s => s.type !== 'ocr' && t >= s.start && t <= s.end);
+    if (activeAudio) {
+      if (order === 'zh_only') {
+        ovBottomBox.innerHTML = `<span class="ov-text ov-zh">${escapeHtml(activeAudio.zh)}</span>`;
+      } else if (order === 'zh_top') {
+        ovBottomBox.innerHTML = `<span class="ov-text ov-zh">${escapeHtml(activeAudio.zh)}</span><span class="ov-text ov-orig">${escapeHtml(activeAudio.orig)}</span>`;
+      } else {
+        ovBottomBox.innerHTML = `<span class="ov-text ov-orig">${escapeHtml(activeAudio.orig)}</span><span class="ov-text ov-zh">${escapeHtml(activeAudio.zh)}</span>`;
+      }
+    } else {
+      ovBottomBox.innerHTML = '';
+    }
+
+    const activeOcr = subtitles.find(s => s.type === 'ocr' && t >= s.start && t <= s.end);
+    if (activeOcr) {
+      if (order === 'zh_only') {
+        ovTopBox.innerHTML = `<span class="ov-text ov-ocr-zh">${escapeHtml(activeOcr.zh)}</span>`;
+      } else if (order === 'zh_top') {
+        ovTopBox.innerHTML = `<span class="ov-text ov-ocr-zh">${escapeHtml(activeOcr.zh)}</span><span class="ov-text ov-ocr-orig">${escapeHtml(activeOcr.orig)}</span>`;
+      } else {
+        ovTopBox.innerHTML = `<span class="ov-text ov-ocr-orig">${escapeHtml(activeOcr.orig)}</span><span class="ov-text ov-ocr-zh">${escapeHtml(activeOcr.zh)}</span>`;
+      }
+    } else {
+      ovTopBox.innerHTML = '';
+    }
+  }
+
+  videoPlayer.addEventListener('timeupdate', updateLiveOverlay);
+  videoPlayer.addEventListener('seeked', updateLiveOverlay);
+  subOrderSelect.addEventListener('change', updateLiveOverlay);
+
   videoFileInput.addEventListener('change', () => {
     const file = videoFileInput.files?.[0];
     if (!file) return;
@@ -150,97 +254,108 @@
     actionPanel.style.display = 'flex';
     editorPanel.style.display = 'none';
     subtitles = [];
-    setStatus(`已載入影片：${file.name}（${(file.size / 1024 / 1024).toFixed(1)} MB），請點擊「開始辨識並生成高精準雙語字幕」。`);
+    ovTopBox.innerHTML = '';
+    ovBottomBox.innerHTML = '';
+    setStatus(`已載入影片：${file.name}（${(file.size / 1024 / 1024).toFixed(1)} MB），請點擊「開始辨識語音與畫面花字」。`);
   });
 
-  // 1. 在瀏覽器內將影片解碼並重採樣為 16kHz 單聲道 WAV（體積縮小 95%，10 分鐘僅 ~18MB，精準度無損）
+  cancelBtn.onclick = () => {
+    abortFlag = true;
+    setStatus('⏹️ 已手動停止處理。');
+    cancelBtn.style.display = 'none';
+    analyzeBtn.disabled = false;
+  };
+
   async function extractMono16kWav(file) {
-    setStatus('步驟 1/3：正在從影片提取高清晰單聲道音軌...', 12);
-    const arrayBuf = await file.arrayBuffer();
-    const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const decoded = await tempCtx.decodeAudioData(arrayBuf);
-    await tempCtx.close();
+    setStatus('階段 1/3：正在提取音軌（約 3～5 秒）...', 8);
+    try {
+      const arrayBuf = await file.arrayBuffer();
+      const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const decoded = await tempCtx.decodeAudioData(arrayBuf);
+      await tempCtx.close();
 
-    const targetRate = 16000;
-    const frameCount = Math.ceil(decoded.duration * targetRate);
-    const offlineCtx = new OfflineAudioContext(1, frameCount, targetRate);
-    const src = offlineCtx.createBufferSource();
-    src.buffer = decoded;
-    src.connect(offlineCtx.destination);
-    src.start(0);
-    const rendered = await offlineCtx.startRendering();
-    const channelData = rendered.getChannelData(0);
+      const targetRate = 16000;
+      const frameCount = Math.ceil(decoded.duration * targetRate);
+      const offlineCtx = new OfflineAudioContext(1, frameCount, targetRate);
+      const src = offlineCtx.createBufferSource();
+      src.buffer = decoded;
+      src.connect(offlineCtx.destination);
+      src.start(0);
+      const rendered = await offlineCtx.startRendering();
+      const channelData = rendered.getChannelData(0);
 
-    // 編碼為標準 16-bit PCM WAV
-    const wavBuffer = new ArrayBuffer(44 + channelData.length * 2);
-    const view = new DataView(wavBuffer);
-    const writeStr = (offset, s) => { for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i)); };
-    writeStr(0, 'RIFF');
-    view.setUint32(4, 36 + channelData.length * 2, true);
-    writeStr(8, 'WAVE');
-    writeStr(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, targetRate, true);
-    view.setUint32(28, targetRate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeStr(36, 'data');
-    view.setUint32(40, channelData.length * 2, true);
+      let maxAmp = 0;
+      for (let i = 0; i < channelData.length; i += 100) {
+        if (Math.abs(channelData[i]) > maxAmp) maxAmp = Math.abs(channelData[i]);
+      }
+      if (maxAmp < 0.002) return null;
 
-    let offset = 44;
-    for (let i = 0; i < channelData.length; i++, offset += 2) {
-      const s = Math.max(-1, Math.min(1, channelData[i]));
-      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      const wavBuffer = new ArrayBuffer(44 + channelData.length * 2);
+      const view = new DataView(wavBuffer);
+      const writeStr = (offset, s) => { for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + channelData.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, targetRate, true);
+      view.setUint32(28, targetRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, channelData.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < channelData.length; i++, offset += 2) {
+        const s = Math.max(-1, Math.min(1, channelData[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      return new Blob([wavBuffer], { type: 'audio/wav' });
+    } catch (e) {
+      return null;
     }
-    return new Blob([wavBuffer], { type: 'audio/wav' });
   }
 
-  // 2. 呼叫 Groq Whisper Large V3 取得精準時間軸分段
   async function transcribeAudioWithTimestamps(wavBlob) {
-    setStatus('步驟 2/3：正在進行高精度語音聽寫與時間軸對齊...', 38);
+    if (!wavBlob || abortFlag) return [];
+    setStatus('階段 1/3：正在聽寫人聲對話與時間軸...', 22);
     const keys = getKeys(groqKeyInput);
     const startIdx = groqIdx++;
     const models = ['whisper-large-v3', 'whisper-large-v3-turbo'];
-    let lastErr = '';
 
     for (let k = 0; k < keys.length; k++) {
       const key = keys[(startIdx + k) % keys.length];
       for (const model of models) {
-        const fd = new FormData();
-        fd.append('file', wavBlob, 'audio.wav');
-        fd.append('model', model);
-        fd.append('response_format', 'verbose_json');
-        fd.append('timestamp_granularities[]', 'segment');
-        if (srcLangSelect.value) fd.append('language', srcLangSelect.value);
-        if (contextHintInput.value.trim()) fd.append('prompt', contextHintInput.value.trim());
+        try {
+          const fd = new FormData();
+          fd.append('file', wavBlob, 'audio.wav');
+          fd.append('model', model);
+          fd.append('response_format', 'verbose_json');
+          fd.append('timestamp_granularities[]', 'segment');
+          if (srcLangSelect.value) fd.append('language', srcLangSelect.value);
+          if (contextHintInput.value.trim()) fd.append('prompt', contextHintInput.value.trim());
 
-        const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${key}` },
-          body: fd
-        });
-        const data = await res.json();
-        if (res.ok && Array.isArray(data.segments)) {
-          return data.segments
-            .map(seg => ({
-              start: seg.start,
-              end: seg.end,
-              orig: (seg.text || '').trim(),
-              zh: ''
-            }))
-            .filter(seg => seg.orig.length > 0);
-        }
-        lastErr = data.error?.message || `HTTP ${res.status}`;
+          const res = await fetchWithTimeout('https://api.groq.com/openai/v1/audio/transcriptions', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${key}` },
+            body: fd
+          }, 30000);
+          const data = await res.json();
+          if (res.ok && Array.isArray(data.segments)) {
+            return data.segments
+              .map(seg => ({ start: seg.start, end: seg.end, orig: (seg.text || '').trim(), zh: '', type: 'audio' }))
+              .filter(seg => seg.orig.length > 0);
+          }
+        } catch (e) {}
       }
     }
-    throw new Error(`語音聽寫失敗：${lastErr}`);
+    return [];
   }
 
-  // 取得帳號可用的 Gemini 模型（優先主力 2.5-flash 確保最高翻譯精準度）
   async function getAvailableGeminiModels(key) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+    const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`, {}, 10000);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error?.message || 'Gemini Key 無效');
     const models = (data.models || [])
@@ -254,74 +369,180 @@
     return models;
   }
 
-  // 3. 分批全局上下文精譯（每批 35 句並帶入前 5 句上下文，兼顧全文連貫與 JSON 穩定度）
-  async function translateSegmentsGlobally(segments) {
+  async function translateAudioSegments(segments) {
+    if (!segments.length || abortFlag) return;
     const gemKeys = getKeys(geminiKeyInput);
     const models = await getAvailableGeminiModels(gemKeys[0]);
-    const hint = contextHintInput.value.trim() ? `【影片背景與專有名詞參考】：${contextHintInput.value.trim()}\n` : '';
+    const hint = contextHintInput.value.trim() ? `【影片背景】：${contextHintInput.value.trim()}\n` : '';
     const batchSize = 35;
 
     for (let i = 0; i < segments.length; i += batchSize) {
-      const pct = 55 + Math.round((i / segments.length) * 40);
-      setStatus(`步驟 3/3：Gemini 正在結合全局上下文精修翻譯（第 ${i + 1}～${Math.min(i + batchSize, segments.length)} 句 / 共 ${segments.length} 句）...`, pct);
-
+      if (abortFlag) return;
+      setStatus(`階段 2/3：Gemini 正在翻譯人聲對話（第 ${i + 1}～${Math.min(i + batchSize, segments.length)} 句）...`, 38);
       const batch = segments.slice(i, i + batchSize).map((s, idx) => ({ id: i + idx, text: s.orig }));
-      const prevContext = i > 0
-        ? `【前文已翻譯段落（僅供理解上下文與主詞，勿重複輸出）】\n` +
-          segments.slice(Math.max(0, i - 5), i).map(s => `${s.orig} => ${s.zh}`).join('\n') + `\n\n`
-        : '';
-
-      const prompt = `你是一位專業影視雙語字幕組首席譯者。請將以下帶有編號的影片台詞，結合前後文語境翻譯成自然道地、符合台灣用語習慣的「繁體中文」。
-規則：
-1. 語音辨識偶爾會有同音或近音錯字，請根據整段對話邏輯自動修正語意後再翻譯（若原文有明顯同音錯字，也可在 corrected_orig 欄位順手修正原文，無誤則保持原樣）。
-2. 補齊韓文/日文口語省略的主詞，並精準傳達語尾情緒。
-3. 必須嚴格回傳 JSON 陣列格式，每個物件包含 "id"（整數）、"corrected_orig"（修正後的原文）、"zh"（繁體中文翻譯），不可遺漏任何編號，也不要輸出 Markdown 標記以外的廢話。
-
-${hint}${prevContext}【待翻譯台詞 JSON】
-${JSON.stringify(batch)}`;
+      const prompt = `你是一位專業影視字幕組譯者。請將以下帶有編號的語音辨識台詞，結合前後文自動修正同音錯字並翻成自然道地的台灣「繁體中文」。
+嚴格回傳 JSON 陣列：[{"id": 整數, "corrected_orig": "修正後原文", "zh": "繁體中文翻譯"}]。
+${hint}${JSON.stringify(batch)}`;
 
       let translatedBatch = null;
       const startKeyIdx = gemIdx++;
-
       for (let k = 0; k < gemKeys.length && !translatedBatch; k++) {
         const key = gemKeys[(startKeyIdx + k) % gemKeys.length];
         for (const model of models) {
           try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
-            const res = await fetch(url, {
+            const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: {
-                  temperature: 0.15,
-                  responseMimeType: 'application/json'
-                }
+                generationConfig: { temperature: 0.15, responseMimeType: 'application/json' }
               })
-            });
+            }, 18000);
             const data = await res.json();
             if (!res.ok) continue;
-            const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const parsed = JSON.parse(rawText);
-            if (Array.isArray(parsed)) {
-              translatedBatch = parsed;
-              break;
-            }
+            const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '');
+            if (Array.isArray(parsed)) { translatedBatch = parsed; break; }
+          } catch (e) {}
+        }
+      }
+      if (translatedBatch) {
+        for (const item of translatedBatch) {
+          if (segments[item.id]) {
+            if (item.corrected_orig) segments[item.id].orig = item.corrected_orig.trim();
+            segments[item.id].zh = (item.zh || '').trim();
+          }
+        }
+      }
+    }
+  }
+
+  // 3. 極速防卡死畫面 OCR（每 2 秒抽 1 幀、8 格拼圖 = 每張涵蓋 16 秒畫面，3 分鐘影片僅需 12 張圖）
+  async function extractAndTranslateOcrSubtitles(audioSegments) {
+    if (!enableOcrChk.checked || abortFlag) return [];
+    const duration = videoPlayer.duration;
+    if (!duration || isNaN(duration)) return [];
+
+    const gemKeys = getKeys(geminiKeyInput);
+    const models = await getAvailableGeminiModels(gemKeys[0]);
+    const hint = contextHintInput.value.trim() ? `【影片背景】：${contextHintInput.value.trim()}\n` : '';
+    const langHint = srcLangSelect.value === 'ko' ? '韓文' : (srcLangSelect.value === 'ja' ? '日文' : (srcLangSelect.value === 'en' ? '英文' : '外文'));
+
+    const vw = videoPlayer.videoWidth || 1280;
+    const vh = videoPlayer.videoHeight || 720;
+    const cellW = 420;
+    const cellH = Math.round(cellW * (vh / vw));
+    const cols = 2;
+    const rows = 4; // 8 格拼圖
+    const stepSec = 2; // 每 2 秒抽 1 張，速度提升 2 倍
+    const groupSpanSec = cols * rows * stepSec; // 每張拼圖涵蓋 16 秒
+
+    const gridCanvas = document.createElement('canvas');
+    gridCanvas.width = cellW * cols;
+    gridCanvas.height = cellH * rows;
+    const gCtx = gridCanvas.getContext('2d');
+
+    const totalSecs = Math.ceil(duration);
+    const rawOcrItems = [];
+
+    for (let baseSec = 0; baseSec < totalSecs; baseSec += groupSpanSec) {
+      if (abortFlag) break;
+      const pct = 50 + Math.round((baseSec / totalSecs) * 48);
+      setStatus(`階段 3/3：正在極速掃描畫面無聲花字（進度 ${Math.min(baseSec, totalSecs)}秒 / ${totalSecs}秒）...`, pct);
+
+      gCtx.fillStyle = '#000';
+      gCtx.fillRect(0, 0, gridCanvas.width, gridCanvas.height);
+
+      const capturedSecs = [];
+      for (let idx = 0; idx < cols * rows; idx++) {
+        const secInt = baseSec + idx * stepSec;
+        if (secInt >= totalSecs || abortFlag) break;
+
+        await seekVideoSafe(videoPlayer, Math.min(duration - 0.1, secInt + 0.3));
+
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = col * cellW;
+        const y = row * cellH;
+        gCtx.drawImage(videoPlayer, x, y, cellW, cellH);
+
+        capturedSecs.push(secInt);
+        gCtx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        gCtx.fillRect(x, y, 82, 24);
+        gCtx.fillStyle = '#38bdf8';
+        gCtx.font = 'bold 15px monospace';
+        gCtx.fillText(`T=${secInt}s`, x + 6, y + 17);
+      }
+
+      if (!capturedSecs.length || abortFlag) break;
+      const base64Jpeg = gridCanvas.toDataURL('image/jpeg', 0.78).split(',')[1];
+
+      const ocrPrompt = `這是一張包含 ${capturedSecs.length} 個時間點（每隔 2 秒截圖，標示 T=${capturedSecs.join('s, T=')}s）的影片拼圖。
+請辨識畫面中出現的「${langHint}花字、字幕、標題或說明文字」（忽略純浮水印/電視台 Logo）：
+1. 若連續格出現同一句文字，請合併為一筆紀錄（start_sec 為首次出現秒數，end_sec 為最後出現秒數加 2 秒）。
+2. 自然翻譯成台灣「繁體中文」。
+3. 若無任何文字，直接回傳 []。
+嚴格回傳 JSON 陣列：[{"start_sec": 整數, "end_sec": 整數, "orig": "畫面原文", "zh": "繁體中文翻譯"}]。
+${hint}`;
+
+      let parsedOcr = null;
+      const startKeyIdx = gemIdx++;
+      for (let k = 0; k < gemKeys.length && !parsedOcr; k++) {
+        const key = gemKeys[(startKeyIdx + k) % gemKeys.length];
+        for (const model of models) {
+          try {
+            const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: ocrPrompt },
+                    { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }
+                  ]
+                }],
+                generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+              })
+            }, 14000);
+            const data = await res.json();
+            if (!res.ok) continue;
+            const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '');
+            if (Array.isArray(parsed)) { parsedOcr = parsed; break; }
           } catch (e) {}
         }
       }
 
-      if (!translatedBatch) {
-        throw new Error(`第 ${i + 1} 句起翻譯失敗（可能達到每分鐘免費額度上限，請稍候 10 秒再試）`);
-      }
-
-      for (const item of translatedBatch) {
-        if (segments[item.id]) {
-          if (item.corrected_orig) segments[item.id].orig = item.corrected_orig.trim();
-          segments[item.id].zh = (item.zh || '').trim();
+      if (parsedOcr) {
+        for (const item of parsedOcr) {
+          const orig = (item.orig || '').trim();
+          const zh = (item.zh || '').trim();
+          if (!orig || !zh) continue;
+          const isDupWithAudio = audioSegments.some(a =>
+            Math.abs(a.start - item.start_sec) < 3.0 &&
+            (a.orig.replace(/\s/g, '').includes(orig.replace(/\s/g, '')) || orig.replace(/\s/g, '').includes(a.orig.replace(/\s/g, '')))
+          );
+          if (!isDupWithAudio) {
+            rawOcrItems.push({
+              start: Math.max(0, Number(item.start_sec) || 0),
+              end: Math.min(duration, Math.max((Number(item.start_sec) || 0) + 2, Number(item.end_sec) || 2)),
+              orig,
+              zh,
+              type: 'ocr'
+            });
+          }
         }
       }
     }
+
+    const mergedOcr = [];
+    for (const cur of rawOcrItems) {
+      const prev = mergedOcr[mergedOcr.length - 1];
+      if (prev && prev.orig === cur.orig && cur.start <= prev.end + 2.2) {
+        prev.end = Math.max(prev.end, cur.end);
+      } else {
+        mergedOcr.push(cur);
+      }
+    }
+    return mergedOcr;
   }
 
   function formatSrtTime(sec) {
@@ -337,12 +558,16 @@ ${JSON.stringify(batch)}`;
     editorPanel.style.display = 'block';
     subListDiv.innerHTML = '';
     subtitles.forEach((sub, idx) => {
+      const isOcr = sub.type === 'ocr';
       const item = document.createElement('div');
-      item.className = 'sub-item';
+      item.className = isOcr ? 'sub-item is-ocr' : 'sub-item';
       item.innerHTML = `
         <div class="sub-time">
-          <span>#${idx + 1} &nbsp; ${formatSrtTime(sub.start)} → ${formatSrtTime(sub.end)}</span>
-          <span style="cursor:pointer;color:#38bdf8;" onclick="jumpVideo(${sub.start})">▶ 跳轉試看</span>
+          <span>#${idx + 1} ${isOcr ? '【畫面花字・置頂】' : '【人聲對話・置底】'} ${formatSrtTime(sub.start)} → ${formatSrtTime(sub.end)}</span>
+          <div>
+            <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${sub.start})">▶ 預覽此句</span>
+            <span style="cursor:pointer;color:#ef4444;" onclick="deleteSub(${idx})">✕ 刪除</span>
+          </div>
         </div>
         <input type="text" class="zh-input" value="${escapeAttr(sub.zh)}" data-idx="${idx}" data-field="zh">
         <input type="text" class="orig-input" value="${escapeAttr(sub.orig)}" data-idx="${idx}" data-field="orig">
@@ -355,13 +580,21 @@ ${JSON.stringify(batch)}`;
         const idx = Number(e.target.dataset.idx);
         const field = e.target.dataset.field;
         subtitles[idx][field] = e.target.value;
+        updateLiveOverlay();
       });
     });
   }
 
   window.jumpVideo = (sec) => {
-    videoPlayer.currentTime = Math.max(0, sec - 0.2);
+    videoPlayer.currentTime = Math.max(0, sec + 0.05);
+    updateLiveOverlay();
     videoPlayer.play();
+  };
+
+  window.deleteSub = (idx) => {
+    subtitles.splice(idx, 1);
+    renderSubtitleEditor();
+    updateLiveOverlay();
   };
 
   analyzeBtn.onclick = async () => {
@@ -369,36 +602,46 @@ ${JSON.stringify(batch)}`;
       return alert('請先在上方貼上 Groq Key 與 Gemini Key！');
     }
     const file = videoFileInput.files?.[0];
-    if (!file) return alert('請先選擇要上字幕的影片檔案！');
+    if (!file) return alert('請先選擇影片檔案！');
 
+    abortFlag = false;
     analyzeBtn.disabled = true;
+    cancelBtn.style.display = 'inline-block';
+
     try {
       const wavBlob = await extractMono16kWav(file);
-      if (wavBlob.size > 24.5 * 1024 * 1024) {
-        throw new Error('提取後的音軌超過 24.5 MB（約 13 分鐘），請先將影片裁切為 12 分鐘以內的片段再上傳。');
+      if (wavBlob && wavBlob.size > 24.5 * 1024 * 1024) {
+        throw new Error('提取後的音軌超過 24.5 MB（約 13 分鐘），請先裁切為 12 分鐘以內再上傳。');
       }
-      const segments = await transcribeAudioWithTimestamps(wavBlob);
-      if (!segments.length) throw new Error('影片中未偵測到有效語音內容。');
 
-      await translateSegmentsGlobally(segments);
-      subtitles = segments;
+      const audioSegments = await transcribeAudioWithTimestamps(wavBlob);
+      await translateAudioSegments(audioSegments);
+      const ocrSegments = await extractAndTranslateOcrSubtitles(audioSegments);
+
+      if (abortFlag) return;
+      subtitles = [...audioSegments, ...ocrSegments].sort((a, b) => a.start - b.start);
+      if (!subtitles.length) throw new Error('影片中未偵測到可翻譯的語音或畫面文字。');
+
+      await seekVideoSafe(videoPlayer, 0);
+      updateLiveOverlay();
       renderSubtitleEditor();
-      setStatus(`✅ 完成！共生成 ${subtitles.length} 句高精準雙語字幕。下方可直接校對錯字，並下載 .SRT 或燒錄下載影片。`, 100);
+      setStatus(`✅ 完成！共辨識 ${audioSegments.length} 句人聲 ＋ ${ocrSegments.length} 句畫面花字。上方播放器可直接按 ▶ 預覽雙語字幕效果！`, 100);
     } catch (err) {
-      setStatus(`❌ 發生錯誤：${err.message}`);
+      if (!abortFlag) setStatus(`❌ 發生錯誤：${err.message}`);
     } finally {
       analyzeBtn.disabled = false;
+      cancelBtn.style.display = 'none';
     }
   };
 
-  // 下載雙語 .SRT 字幕檔（附帶 UTF-8 BOM，確保 Windows/Mac/剪映開啟不亂碼）
   downloadSrtBtn.onclick = () => {
     if (!subtitles.length) return alert('請先生成字幕！');
     const order = subOrderSelect.value;
     const lines = subtitles.map((s, i) => {
-      let content = s.zh;
-      if (order === 'zh_top') content = `${s.zh}\n${s.orig}`;
-      else if (order === 'orig_top') content = `${s.orig}\n${s.zh}`;
+      const prefix = s.type === 'ocr' ? '{\\an8}[畫面字] ' : '';
+      let content = `${prefix}${s.zh}`;
+      if (order === 'zh_top') content = `${prefix}${s.zh}\n${s.orig}`;
+      else if (order === 'orig_top') content = `${prefix}${s.orig}\n${s.zh}`;
       return `${i + 1}\n${formatSrtTime(s.start)} --> ${formatSrtTime(s.end)}\n${content}`;
     }).join('\n\n');
 
@@ -406,12 +649,11 @@ ${JSON.stringify(batch)}`;
     const a = document.createElement('a');
     const baseName = (videoFileInput.files?.[0]?.name || 'video').replace(/\.[^.]+$/, '');
     a.href = URL.createObjectURL(blob);
-    a.download = `${baseName}_雙語字幕.srt`;
+    a.download = `${baseName}_雙軌雙語字幕.srt`;
     a.click();
   };
 
-  // Canvas 自動換行繪製含黑框描邊的高對比影視字幕
-  function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, fillColor) {
+  function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, fillColor, growDown = false) {
     const chars = Array.from(text);
     const lines = [];
     let current = '';
@@ -426,20 +668,30 @@ ${JSON.stringify(batch)}`;
     }
     if (current) lines.push(current);
 
-    // 由下往上繪製多行
-    for (let i = lines.length - 1; i >= 0; i--) {
-      const drawY = y - (lines.length - 1 - i) * lineHeight;
-      ctx.lineWidth = Math.max(3, Math.round(lineHeight * 0.14));
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
-      ctx.lineJoin = 'round';
-      ctx.strokeText(lines[i], x, drawY);
-      ctx.fillStyle = fillColor;
-      ctx.fillText(lines[i], x, drawY);
+    if (growDown) {
+      for (let i = 0; i < lines.length; i++) {
+        const drawY = y + i * lineHeight;
+        ctx.lineWidth = Math.max(3, Math.round(lineHeight * 0.14));
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+        ctx.lineJoin = 'round';
+        ctx.strokeText(lines[i], x, drawY);
+        ctx.fillStyle = fillColor;
+        ctx.fillText(lines[i], x, drawY);
+      }
+    } else {
+      for (let i = lines.length - 1; i >= 0; i--) {
+        const drawY = y - (lines.length - 1 - i) * lineHeight;
+        ctx.lineWidth = Math.max(3, Math.round(lineHeight * 0.14));
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+        ctx.lineJoin = 'round';
+        ctx.strokeText(lines[i], x, drawY);
+        ctx.fillStyle = fillColor;
+        ctx.fillText(lines[i], x, drawY);
+      }
     }
     return lines.length * lineHeight;
   }
 
-  // 燒錄雙語字幕並匯出下載影片
   exportVideoBtn.onclick = async () => {
     if (!subtitles.length) return alert('請先生成字幕！');
     exportVideoBtn.disabled = true;
@@ -447,8 +699,7 @@ ${JSON.stringify(batch)}`;
 
     try {
       await videoPlayer.pause();
-      videoPlayer.currentTime = 0;
-      await new Promise(r => { videoPlayer.onseeked = r; });
+      await seekVideoSafe(videoPlayer, 0);
 
       const w = videoPlayer.videoWidth || 1280;
       const h = videoPlayer.videoHeight || 720;
@@ -457,12 +708,9 @@ ${JSON.stringify(batch)}`;
       const ctx = renderCanvas.getContext('2d');
 
       const canvasStream = renderCanvas.captureStream(30);
-      // 擷取原始影片音軌一併合成進輸出影片
       const videoStream = videoPlayer.captureStream ? videoPlayer.captureStream() : videoPlayer.mozCaptureStream();
       const audioTracks = videoStream.getAudioTracks();
-      if (audioTracks.length > 0) {
-        canvasStream.addTrack(audioTracks[0]);
-      }
+      if (audioTracks.length > 0) canvasStream.addTrack(audioTracks[0]);
 
       const mime = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2')
         ? 'video/mp4;codecs=avc1,mp4a.40.2'
@@ -481,34 +729,55 @@ ${JSON.stringify(batch)}`;
       const drawFrame = () => {
         ctx.drawImage(videoPlayer, 0, 0, w, h);
         const t = videoPlayer.currentTime;
-        const active = subtitles.find(s => t >= s.start && t <= s.end);
+        const maxW = w * 0.9;
+        ctx.textAlign = 'center';
 
-        if (active) {
-          ctx.textAlign = 'center';
+        const activeAudio = subtitles.find(s => s.type !== 'ocr' && t >= s.start && t <= s.end);
+        if (activeAudio) {
           ctx.textBaseline = 'bottom';
           let cursorY = h - Math.round(h * 0.045);
-          const maxW = w * 0.9;
-
           if (order === 'zh_only') {
             ctx.font = `bold ${zhFontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
-            drawWrappedText(ctx, active.zh, w / 2, cursorY, maxW, zhFontSize * 1.25, '#ffffff');
+            drawWrappedText(ctx, activeAudio.zh, w / 2, cursorY, maxW, zhFontSize * 1.25, '#ffffff', false);
           } else if (order === 'zh_top') {
             ctx.font = `600 ${origFontSize}px sans-serif`;
-            const usedH = drawWrappedText(ctx, active.orig, w / 2, cursorY, maxW, origFontSize * 1.25, '#fde047');
+            const usedH = drawWrappedText(ctx, activeAudio.orig, w / 2, cursorY, maxW, origFontSize * 1.25, '#fde047', false);
             cursorY -= usedH + 6;
             ctx.font = `bold ${zhFontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
-            drawWrappedText(ctx, active.zh, w / 2, cursorY, maxW, zhFontSize * 1.25, '#ffffff');
+            drawWrappedText(ctx, activeAudio.zh, w / 2, cursorY, maxW, zhFontSize * 1.25, '#ffffff', false);
           } else {
             ctx.font = `bold ${zhFontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
-            const usedH = drawWrappedText(ctx, active.zh, w / 2, cursorY, maxW, zhFontSize * 1.25, '#ffffff');
+            const usedH = drawWrappedText(ctx, activeAudio.zh, w / 2, cursorY, maxW, zhFontSize * 1.25, '#ffffff', false);
             cursorY -= usedH + 6;
             ctx.font = `600 ${origFontSize}px sans-serif`;
-            drawWrappedText(ctx, active.orig, w / 2, cursorY, maxW, origFontSize * 1.25, '#fde047');
+            drawWrappedText(ctx, activeAudio.orig, w / 2, cursorY, maxW, origFontSize * 1.25, '#fde047', false);
+          }
+        }
+
+        const activeOcr = subtitles.find(s => s.type === 'ocr' && t >= s.start && t <= s.end);
+        if (activeOcr) {
+          ctx.textBaseline = 'top';
+          let topY = Math.round(h * 0.04);
+          if (order === 'zh_only') {
+            ctx.font = `bold ${zhFontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+            drawWrappedText(ctx, activeOcr.zh, w / 2, topY, maxW, zhFontSize * 1.25, '#fef08a', true);
+          } else if (order === 'zh_top') {
+            ctx.font = `bold ${zhFontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+            const usedH = drawWrappedText(ctx, activeOcr.zh, w / 2, topY, maxW, zhFontSize * 1.25, '#fef08a', true);
+            topY += usedH + 4;
+            ctx.font = `600 ${origFontSize}px sans-serif`;
+            drawWrappedText(ctx, activeOcr.orig, w / 2, topY, maxW, origFontSize * 1.25, '#e2e8f0', true);
+          } else {
+            ctx.font = `600 ${origFontSize}px sans-serif`;
+            const usedH = drawWrappedText(ctx, activeOcr.orig, w / 2, topY, maxW, origFontSize * 1.25, '#e2e8f0', true);
+            topY += usedH + 4;
+            ctx.font = `bold ${zhFontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+            drawWrappedText(ctx, activeOcr.zh, w / 2, topY, maxW, zhFontSize * 1.25, '#fef08a', true);
           }
         }
 
         const pct = videoPlayer.duration ? Math.round((t / videoPlayer.duration) * 100) : 0;
-        setStatus(`正在燒錄雙語字幕並錄製影片（請保持此分頁在前景開啟）：${pct}%`, pct);
+        setStatus(`正在燒錄雙軌字幕並錄製影片（請保持此分頁開啟）：${pct}%`, pct);
 
         if (!videoPlayer.ended && !videoPlayer.paused) {
           animId = requestAnimationFrame(drawFrame);
@@ -522,9 +791,9 @@ ${JSON.stringify(batch)}`;
         const a = document.createElement('a');
         const baseName = (videoFileInput.files?.[0]?.name || 'video').replace(/\.[^.]+$/, '');
         a.href = URL.createObjectURL(outBlob);
-        a.download = `${baseName}_雙語字幕.${ext}`;
+        a.download = `${baseName}_雙軌雙語字幕.${ext}`;
         a.click();
-        setStatus(`🎉 影片燒錄完成並已開始下載（${baseName}_雙語字幕.${ext}）！`, 100);
+        setStatus(`🎉 影片燒錄完成並已開始下載（${baseName}_雙軌雙語字幕.${ext}）！`, 100);
         exportVideoBtn.disabled = false;
         analyzeBtn.disabled = false;
       };
@@ -547,6 +816,9 @@ ${JSON.stringify(batch)}`;
 
   function escapeAttr(str) {
     return (str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function escapeHtml(str) {
+    return (str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
 </script>
 </body>

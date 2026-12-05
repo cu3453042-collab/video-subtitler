@@ -55,7 +55,7 @@
     .sub-item { background: var(--bg); border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
     .sub-item.is-ocr { border-left: 4px solid var(--ocr); }
     .sub-item:not(.is-ocr) { border-left: 4px solid var(--accent); }
-    .sub-time { font-size: 12px; color: var(--accent); font-family: monospace; display: flex; justify-content: space-between; }
+    .sub-time { font-size: 12px; color: var(--accent); font-family: monospace; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
     .sub-item.is-ocr .sub-time { color: var(--ocr); }
     .sub-item input { width: 100%; min-width: 0; padding: 6px 8px; font-size: 14px; }
     .sub-item input.zh-input { font-weight: 600; color: #fff; border-color: #475569; }
@@ -85,7 +85,13 @@
   <div class="row">
     <label class="chk-label">
       <input type="checkbox" id="enableOcr" checked>
-      <span>✨ 同時掃描翻譯「畫面上的無聲花字」（置頂顯示純繁體中文，已內建無人聲幻覺過濾）</span>
+      <span>✨ 同時掃描翻譯「畫面上的無聲花字」（置頂純中文，自動遮蔽並過濾左上/右上節目常駐角標）</span>
+    </label>
+  </div>
+  <div class="row">
+    <label class="chk-label" style="color:#bae6fd; background:#0c192c; border-color:#0369a1;">
+      <input type="checkbox" id="maskCornersChk" checked>
+      <span>🛡️ 自動遮蔽左上角節目 Logo 與播出時間角標（避免「週六晚間 6 點 30 分」這類常駐字一直顯示）</span>
     </label>
   </div>
   <div class="row">
@@ -98,7 +104,7 @@
 </div>
 
 <div id="statusBox">
-  <div id="statusText">請貼上金鑰並選擇影片（已自動過濾無聲片段的「大家好／안녕하세요」AI 幻覺字幕）。</div>
+  <div id="statusText">請貼上金鑰並選擇影片（已自動遮蔽左上角常駐節目資訊並過濾無聲幻覺）。</div>
   <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
 </div>
 
@@ -148,6 +154,7 @@
   const srcLangSelect = document.getElementById('srcLang');
   const contextHintInput = document.getElementById('contextHint');
   const enableOcrChk = document.getElementById('enableOcr');
+  const maskCornersChk = document.getElementById('maskCornersChk');
   const videoFileInput = document.getElementById('videoFile');
   const analyzeBtn = document.getElementById('analyzeBtn');
   const cancelBtn = document.getElementById('cancelBtn');
@@ -334,7 +341,6 @@
     analyzeBtn.disabled = false;
   };
 
-  // 提取 16kHz 單聲道 WAV 並保留原始波形陣列供靜音音量比對
   async function extractMono16kWav(file) {
     setStatus('階段 1/3：正在提取音軌（約 3～5 秒）...', 8);
     try {
@@ -391,7 +397,6 @@
     }
   }
 
-  // 計算特定時間區段的 RMS 音量（過濾完全沒聲音卻硬生字幕的片段）
   function getSegmentRms(samples, sampleRate, startSec, endSec) {
     if (!samples) return 1;
     const sIdx = Math.max(0, Math.floor(startSec * sampleRate));
@@ -406,12 +411,10 @@
     return count > 0 ? Math.sqrt(sumSq / count) : 0;
   }
 
-  // 偵測 Whisper 靜音幻覺（重複問候語、無聲高機率、常見片尾/BGM 幻覺詞）
   function isWhisperHallucination(seg, samples, sampleRate) {
     const text = (seg.orig || '').trim();
     if (!text) return true;
 
-    // 1. 檢查同一句話/短語連續重複 2 次以上（例如「안녕하세요. 안녕하세요. 안녕하세요.」）
     const parts = text.split(/[.!?。！？,\s]+/).map(p => p.trim()).filter(Boolean);
     if (parts.length >= 2) {
       const uniqueParts = new Set(parts);
@@ -419,13 +422,11 @@
     }
     if (/(.{2,15})\1{2,}/.test(text.replace(/[\s.!?。！？]/g, ''))) return true;
 
-    // 2. 檢查 Whisper 內建無人聲機率（no_speech_prob > 0.55 且信心度低）
     const noSpeech = typeof seg.no_speech_prob === 'number' ? seg.no_speech_prob : 0;
     const logProb = typeof seg.avg_logprob === 'number' ? seg.avg_logprob : 0;
     if (noSpeech > 0.55 && logProb < -0.7) return true;
     if (noSpeech > 0.75) return true;
 
-    // 3. 常見 BGM 幻覺詞（單獨出現「안녕하세요 / 감사합니다 / MBC / 시청해 주셔서 감사합니다 / Thank you」等）
     const cleanText = text.replace(/[\s.!?。！？~～♪♫]/g, '');
     const commonHallucinations = [
       '안녕하세요', '감사합니다', '시청해주셔서감사합니다', '구독과좋아요',
@@ -434,7 +435,6 @@
     ];
     if (commonHallucinations.some(h => cleanText === h || cleanText === h + h)) return true;
 
-    // 4. 實際音量過低（幾乎無聲，RMS < 0.008）
     const rms = getSegmentRms(samples, sampleRate, seg.start, seg.end);
     if (rms < 0.008) return true;
 
@@ -545,7 +545,6 @@ ${hint}${JSON.stringify(batch)}`;
         }
       }
     }
-    // 剔除被 Gemini 判定為空字串（幻覺）的句子
     for (let i = segments.length - 1; i >= 0; i--) {
       if (!segments[i].zh) segments.splice(i, 1);
     }
@@ -577,11 +576,12 @@ ${hint}${JSON.stringify(batch)}`;
 
     const totalSecs = Math.ceil(duration);
     const rawOcrItems = [];
+    const maskCorners = maskCornersChk.checked;
 
     for (let baseSec = 0; baseSec < totalSecs; baseSec += groupSpanSec) {
       if (abortFlag) break;
       const pct = 50 + Math.round((baseSec / totalSecs) * 48);
-      setStatus(`階段 3/3：正在極速掃描畫面無聲花字（進度 ${Math.min(baseSec, totalSecs)}秒 / ${totalSecs}秒）...`, pct);
+      setStatus(`階段 3/3：正在掃描畫面花字（已遮蔽左上角常駐角標，進度 ${Math.min(baseSec, totalSecs)}秒 / ${totalSecs}秒）...`, pct);
 
       gCtx.fillStyle = '#000';
       gCtx.fillRect(0, 0, gridCanvas.width, gridCanvas.height);
@@ -599,8 +599,15 @@ ${hint}${JSON.stringify(batch)}`;
         const y = row * cellH;
         gCtx.drawImage(videoPlayer, x, y, cellW, cellH);
 
+        // 物理遮蔽左上角（節目名稱/播出時間角標）與右上角（電視台台標），讓 OCR 徹底忽略
+        if (maskCorners) {
+          gCtx.fillStyle = '#000';
+          gCtx.fillRect(x, y, Math.round(cellW * 0.38), Math.round(cellH * 0.19));
+          gCtx.fillRect(x + Math.round(cellW * 0.78), y, Math.round(cellW * 0.22), Math.round(cellH * 0.15));
+        }
+
         capturedSecs.push(secInt);
-        gCtx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        gCtx.fillStyle = 'rgba(0, 0, 0, 0.85)';
         gCtx.fillRect(x, y, 82, 24);
         gCtx.fillStyle = '#38bdf8';
         gCtx.font = 'bold 15px monospace';
@@ -611,10 +618,15 @@ ${hint}${JSON.stringify(batch)}`;
       const base64Jpeg = gridCanvas.toDataURL('image/jpeg', 0.78).split(',')[1];
 
       const ocrPrompt = `這是一張包含 ${capturedSecs.length} 個時間點（每隔 2 秒截圖，標示 T=${capturedSecs.join('s, T=')}s）的影片拼圖。
-請辨識畫面中出現的「${langHint}花字、字幕、標題或說明文字」（忽略純浮水印/電視台 Logo）：
-1. 若連續格出現同一句文字，請合併為一筆紀錄（start_sec 為首次出現秒數，end_sec 為最後出現秒數加 2 秒）。
+請只辨識畫面中央或下方出現的「${langHint}綜藝花字、對話說明、旁白字幕或重要提示」：
+【嚴格排除（絕對不要輸出）】：
+- 節目名稱 Logo（如 놀면 뭐하니?、런닝맨 等）、先公開(선공개)、本放死守標籤。
+- 固定播出時間資訊（如 토요일 저녁 6시 30분、매주 토요일 等）。
+- 電視台台標（MBC、KBS、SBS、tvN 等）或角落水印。
+【輸出規則】：
+1. 若連續格出現同一句花字，請合併為一筆紀錄（start_sec 為首次出現秒數，end_sec 為最後出現秒數加 2 秒）。
 2. 自然翻譯成台灣「繁體中文」。
-3. 若無任何文字，直接回傳 []。
+3. 若無符合條件的花字，直接回傳 []。
 嚴格回傳 JSON 陣列：[{"start_sec": 整數, "end_sec": 整數, "orig": "畫面原文", "zh": "繁體中文翻譯"}]。
 ${hint}`;
 
@@ -650,6 +662,9 @@ ${hint}`;
           const orig = (item.orig || '').trim();
           const zh = (item.zh || '').trim();
           if (!orig || !zh) continue;
+          // 過濾播出時間或節目固定標籤關鍵字
+          if (/토요일|일요일|저녁\s*\d+시|본방사수|선공개|놀면\s*뭐하니/i.test(orig)) continue;
+
           const isDupWithAudio = audioSegments.some(a =>
             Math.abs(a.start - item.start_sec) < 3.0 &&
             (a.orig.replace(/\s/g, '').includes(orig.replace(/\s/g, '')) || orig.replace(/\s/g, '').includes(a.orig.replace(/\s/g, '')))
@@ -676,7 +691,16 @@ ${hint}`;
         mergedOcr.push(cur);
       }
     }
-    return mergedOcr;
+
+    // 統計每句花字累計出現總秒數，若超過整支影片 35% 視為常駐角標並自動剔除
+    const totalDurByZh = {};
+    for (const item of mergedOcr) {
+      totalDurByZh[item.zh] = (totalDurByZh[item.zh] || 0) + (item.end - item.start);
+    }
+    return mergedOcr.filter(item => {
+      const ratio = totalDurByZh[item.zh] / duration;
+      return ratio < 0.35;
+    });
   }
 
   function formatSrtTime(sec) {
@@ -700,8 +724,9 @@ ${hint}`;
           <div class="sub-time">
             <span>#${idx + 1} 【畫面花字・置頂純中文】 ${formatSrtTime(sub.start)} → ${formatSrtTime(sub.end)}</span>
             <div>
-              <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${sub.start})">▶ 預覽此句</span>
-              <span style="cursor:pointer;color:#ef4444;" onclick="deleteSub(${idx})">✕ 刪除</span>
+              <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${sub.start})">▶ 預覽</span>
+              <span style="cursor:pointer;color:#f59e0b;margin-right:10px;" onclick="deleteSameOcr(${idx})">🗑️ 刪全片相同花字</span>
+              <span style="cursor:pointer;color:#ef4444;" onclick="deleteSub(${idx})">✕ 刪此句</span>
             </div>
           </div>
           <input type="text" class="zh-input" value="${escapeAttr(sub.zh)}" data-idx="${idx}" data-field="zh">
@@ -740,6 +765,15 @@ ${hint}`;
 
   window.deleteSub = (idx) => {
     subtitles.splice(idx, 1);
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+  };
+
+  window.deleteSameOcr = (idx) => {
+    const targetZh = subtitles[idx]?.zh;
+    if (!targetZh) return;
+    subtitles = subtitles.filter(s => !(s.type === 'ocr' && s.zh === targetZh));
     renderSubtitleEditor();
     updateLiveOverlay();
     syncNativeVttTrack();
@@ -789,7 +823,7 @@ ${hint}`;
       updateLiveOverlay();
       syncNativeVttTrack();
       renderSubtitleEditor();
-      setStatus(`✅ 完成！共辨識 ${audioSegments.length} 句人聲雙語 ＋ ${ocrSegments.length} 句畫面花字（已自動過濾無聲幻覺）。`, 100);
+      setStatus(`✅ 完成！共辨識 ${audioSegments.length} 句人聲雙語 ＋ ${ocrSegments.length} 句畫面花字（已自動排除常駐角標）。`, 100);
     } catch (err) {
       if (!abortFlag) setStatus(`❌ 發生錯誤：${err.message}`);
     } finally {

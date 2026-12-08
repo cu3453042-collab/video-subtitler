@@ -94,6 +94,12 @@
     .fs-exit-btn { display: none; position: absolute; top: 16px; right: 16px; z-index: 20; background: rgba(15, 23, 42, 0.75); color: #fff; border: 1px solid #475569; padding: 8px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; }
     .video-stage:fullscreen .fs-exit-btn { display: block; }
 
+    /* 音訊降噪控制列 */
+    .audio-bar { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #0c192c; border: 1px solid #0369a1; padding: 9px 12px; border-radius: 10px; font-size: 12px; color: #bae6fd; }
+    .audio-bar label { font-weight: 700; white-space: nowrap; }
+    .audio-bar input[type="range"] { flex: 1; min-width: 140px; accent-color: #38bdf8; cursor: pointer; }
+    .audio-badge { font-family: monospace; background: #0284c7; color: #fff; padding: 2px 8px; border-radius: 99px; font-size: 11px; min-width: 44px; text-align: center; }
+
     /* 字體、顏色與垂直位置設定網格 */
     .style-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
     .style-cell { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; }
@@ -156,7 +162,7 @@
 </div>
 
 <div id="statusBox">
-  <div id="statusText">請貼上金鑰並選擇影片（支援滑桿微調或直接上下拖曳字幕位置，預覽與燒錄影片完全同步）。</div>
+  <div id="statusText">請貼上金鑰並選擇影片（內建「壓制歡呼／尖叫聲」即時調節滑桿，預覽與燒錄影片同步生效）。</div>
   <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
 </div>
 
@@ -170,6 +176,13 @@
     <button class="fs-exit-btn" id="fsExitBtn">✕ 退出全螢幕</button>
   </div>
   <canvas id="renderCanvas" style="display:none;"></canvas>
+
+  <div class="audio-bar">
+    <label for="cheerSuppressRange">🔇 壓制近場歡呼／尖叫聲：</label>
+    <input type="range" id="cheerSuppressRange" min="0" max="100" step="5" value="0">
+    <span class="audio-badge" id="cheerSuppressVal">0%</span>
+    <span style="font-size:11px; color:#7dd3fc;">（建議 55%～75%，即時壓低爆音尖叫、保留主唱人聲）</span>
+  </div>
 
   <div class="row" style="width:100%; justify-content:space-between;">
     <button id="fullscreenBtn" class="btn-fs">⛶ 全螢幕雙語預覽</button>
@@ -267,7 +280,7 @@
 
 <div class="panel" id="editorPanel" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-    <span style="font-size:13px; color:var(--sub);">✏️ <b>雙軌校對區</b>（藍框＝人聲雙語；橘框＝畫面花字純中文｜可直接在上方影片畫面拖曳上下位置）：</span>
+    <span style="font-size:13px; color:var(--sub);">✏️ <b>雙軌校對區</b>（藍框＝人聲雙語；橘框＝畫面花字純中文｜點擊「▶ 預覽此句」播完該句自動暫停）：</span>
     <button id="cleanHallucinationBtn" class="btn-clean">🧹 一鍵清除重複幻覺句</button>
   </div>
   <div id="subList"></div>
@@ -295,6 +308,8 @@
   const ovTopBox = document.getElementById('ovTopBox');
   const ovBottomBox = document.getElementById('ovBottomBox');
   const renderCanvas = document.getElementById('renderCanvas');
+  const cheerSuppressRange = document.getElementById('cheerSuppressRange');
+  const cheerSuppressVal = document.getElementById('cheerSuppressVal');
   const zhFontSelect = document.getElementById('zhFont');
   const krFontSelect = document.getElementById('krFont');
   const zhColorInput = document.getElementById('zhColor');
@@ -324,6 +339,118 @@
   let groqIdx = 0;
   let gemIdx = 0;
   let abortFlag = false;
+
+  // Web Audio API：即時近場歡呼／尖叫壓制管線（預覽與燒錄共用）
+  let audioCtx = null;
+  let mediaSourceNode = null;
+  let highpassNode = null;
+  let vocalPresenceNode = null;
+  let compressorNode = null;
+  let makeupGainNode = null;
+  let exportStreamDestNode = null;
+
+  function initAudioProcessingGraph() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+
+    audioCtx = new Ctx();
+    mediaSourceNode = audioCtx.createMediaElementSource(videoPlayer);
+
+    // 1. 高通濾波器：削弱手機貼近嘴巴或握持時的低頻噴麥／轟鳴聲
+    highpassNode = audioCtx.createBiquadFilter();
+    highpassNode.type = 'highpass';
+    highpassNode.frequency.value = 20;
+
+    // 2. 人聲清晰度微調（2.8kHz 舞台主唱頻段適度支撐）
+    vocalPresenceNode = audioCtx.createBiquadFilter();
+    vocalPresenceNode.type = 'peaking';
+    vocalPresenceNode.frequency.value = 2800;
+    vocalPresenceNode.Q.value = 1.1;
+    vocalPresenceNode.gain.value = 0;
+
+    // 3. 快速動態壓縮器：專抓瞬間暴衝的近距離尖叫與歡呼聲
+    compressorNode = audioCtx.createDynamicsCompressor();
+    compressorNode.threshold.value = 0;
+    compressorNode.knee.value = 6;
+    compressorNode.ratio.value = 1;
+    compressorNode.attack.value = 0.002;  // 2ms 極速啟動，尖叫一出現立刻壓下
+    compressorNode.release.value = 0.14;  // 140ms 平滑恢復歌聲
+
+    // 4. 補償增益：壓低尖叫峰值後，把平穩的主唱人聲推回清楚音量
+    makeupGainNode = audioCtx.createGain();
+    makeupGainNode.gain.value = 1.0;
+
+    // 5. 同時輸出到喇叭與影片燒錄串流節點
+    exportStreamDestNode = audioCtx.createMediaStreamDestination();
+
+    mediaSourceNode.connect(highpassNode);
+    highpassNode.connect(vocalPresenceNode);
+    vocalPresenceNode.connect(compressorNode);
+    compressorNode.connect(makeupGainNode);
+    makeupGainNode.connect(audioCtx.destination);
+    makeupGainNode.connect(exportStreamDestNode);
+
+    applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
+  }
+
+  function applyCheerSuppression(pct) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    cheerSuppressRange.value = clamped;
+    cheerSuppressVal.textContent = `${clamped}%`;
+    localStorage.setItem('sub_cheer_suppress_v1', String(clamped));
+
+    if (!audioCtx || !compressorNode) return;
+    const now = audioCtx.currentTime;
+    const t = clamped / 100;
+
+    if (clamped === 0) {
+      highpassNode.frequency.setTargetAtTime(20, now, 0.02);
+      vocalPresenceNode.gain.setTargetAtTime(0, now, 0.02);
+      compressorNode.threshold.setTargetAtTime(0, now, 0.02);
+      compressorNode.ratio.setTargetAtTime(1, now, 0.02);
+      makeupGainNode.gain.setTargetAtTime(1.0, now, 0.02);
+    } else {
+      // 強度 1% ~ 100% 線性映射至聲學壓制參數
+      highpassNode.frequency.setTargetAtTime(60 + t * 80, now, 0.02);        // 60Hz -> 140Hz
+      vocalPresenceNode.gain.setTargetAtTime(t * 2.5, now, 0.02);           // 0dB -> +2.5dB
+      compressorNode.threshold.setTargetAtTime(-10 - t * 24, now, 0.02);    // -10dB -> -34dB
+      compressorNode.ratio.setTargetAtTime(2 + t * 14, now, 0.02);          // 2:1 -> 16:1
+      makeupGainNode.gain.setTargetAtTime(1.0 + t * 0.45, now, 0.02);       // 1.0x -> 1.45x
+    }
+  }
+
+  const savedCheerSuppress = localStorage.getItem('sub_cheer_suppress_v1');
+  if (savedCheerSuppress !== null) {
+    cheerSuppressRange.value = savedCheerSuppress;
+    cheerSuppressVal.textContent = `${savedCheerSuppress}%`;
+  }
+
+  cheerSuppressRange.addEventListener('input', () => {
+    initAudioProcessingGraph();
+    applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
+  });
+
+  videoPlayer.addEventListener('play', () => {
+    initAudioProcessingGraph();
+    applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
+  });
+
+  // 單句試聽自動暫停控制
+  let previewStopAt = null;
+  let previewWatchTimer = null;
+  let isProgrammaticSeek = false;
+
+  function clearSingleLinePreview() {
+    previewStopAt = null;
+    if (previewWatchTimer) {
+      clearInterval(previewWatchTimer);
+      previewWatchTimer = null;
+    }
+  }
 
   const savedZhFont = localStorage.getItem('sub_zh_font_v1');
   if (savedZhFont && Array.from(zhFontSelect.options).some(o => o.value === savedZhFont)) {
@@ -375,7 +502,6 @@
     setStatus('↺ 已將人聲字幕（距底 10%）與畫面花字（距頂 4%）恢復為預設位置。');
   };
 
-  // 支援在預覽畫面直接按住字幕上下拖曳調整位置
   function bindVerticalDrag(boxEl, isBottomAnchor) {
     let dragging = false;
     let startY = 0;
@@ -616,8 +742,37 @@
     }
   }
 
-  videoPlayer.addEventListener('timeupdate', updateLiveOverlay);
-  videoPlayer.addEventListener('seeked', updateLiveOverlay);
+  function checkSingleLineStop() {
+    if (previewStopAt !== null && videoPlayer.currentTime >= previewStopAt) {
+      const stopTarget = previewStopAt;
+      clearSingleLinePreview();
+      videoPlayer.pause();
+      isProgrammaticSeek = true;
+      videoPlayer.currentTime = stopTarget;
+      updateLiveOverlay();
+    }
+  }
+
+  videoPlayer.addEventListener('timeupdate', () => {
+    updateLiveOverlay();
+    checkSingleLineStop();
+  });
+
+  videoPlayer.addEventListener('seeked', () => {
+    updateLiveOverlay();
+    if (isProgrammaticSeek) {
+      isProgrammaticSeek = false;
+    } else {
+      clearSingleLinePreview();
+    }
+  });
+
+  videoPlayer.addEventListener('pause', () => {
+    if (previewStopAt !== null && videoPlayer.currentTime < previewStopAt - 0.05) {
+      clearSingleLinePreview();
+    }
+  });
+
   subOrderSelect.addEventListener('change', () => {
     updateLiveOverlay();
     syncNativeVttTrack();
@@ -626,6 +781,7 @@
   videoFileInput.addEventListener('change', () => {
     const file = videoFileInput.files?.[0];
     if (!file) return;
+    clearSingleLinePreview();
     if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
     videoObjectUrl = URL.createObjectURL(file);
     videoPlayer.src = videoObjectUrl;
@@ -894,6 +1050,7 @@ ${hint}${JSON.stringify(batch)}`;
         const secInt = baseSec + idx * stepSec;
         if (secInt >= totalSecs || abortFlag) break;
 
+        isProgrammaticSeek = true;
         await seekVideoSafe(videoPlayer, Math.min(duration - 0.1, secInt + 0.3));
 
         const col = idx % cols;
@@ -1024,7 +1181,7 @@ ${hint}`;
           <div class="sub-time">
             <span>#${idx + 1} 【畫面花字・純中文】 ${formatSrtTime(sub.start)} → ${formatSrtTime(sub.end)}</span>
             <div>
-              <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${sub.start})">▶ 預覽</span>
+              <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${idx})">▶ 預覽此句</span>
               <span style="cursor:pointer;color:#f59e0b;margin-right:10px;" onclick="deleteSameOcr(${idx})">🗑️ 刪全片相同花字</span>
               <span style="cursor:pointer;color:#ef4444;" onclick="deleteSub(${idx})">✕ 刪此句</span>
             </div>
@@ -1036,7 +1193,7 @@ ${hint}`;
           <div class="sub-time">
             <span>#${idx + 1} 【人聲對話・雙語】 ${formatSrtTime(sub.start)} → ${formatSrtTime(sub.end)}</span>
             <div>
-              <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${sub.start})">▶ 預覽此句</span>
+              <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${idx})">▶ 預覽此句</span>
               <span style="cursor:pointer;color:#ef4444;" onclick="deleteSub(${idx})">✕ 刪除</span>
             </div>
           </div>
@@ -1057,10 +1214,21 @@ ${hint}`;
     });
   }
 
-  window.jumpVideo = (sec) => {
-    videoPlayer.currentTime = Math.max(0, sec + 0.05);
+  window.jumpVideo = (idx) => {
+    const sub = subtitles[idx];
+    if (!sub) return;
+    clearSingleLinePreview();
+
+    const startSec = Math.max(0, sub.start);
+    const endSec = Math.max(startSec + 0.15, sub.end);
+
+    isProgrammaticSeek = true;
+    videoPlayer.currentTime = startSec;
+    previewStopAt = endSec;
     updateLiveOverlay();
-    videoPlayer.play();
+
+    videoPlayer.play().catch(() => {});
+    previewWatchTimer = setInterval(checkSingleLineStop, 30);
   };
 
   window.deleteSub = (idx) => {
@@ -1101,6 +1269,7 @@ ${hint}`;
     const file = videoFileInput.files?.[0];
     if (!file) return alert('請先選擇影片檔案！');
 
+    clearSingleLinePreview();
     abortFlag = false;
     analyzeBtn.disabled = true;
     cancelBtn.style.display = 'inline-block';
@@ -1119,11 +1288,12 @@ ${hint}`;
       subtitles = [...audioSegments, ...ocrSegments].sort((a, b) => a.start - b.start);
       if (!subtitles.length) throw new Error('影片中未偵測到可翻譯的語音或畫面文字。');
 
+      isProgrammaticSeek = true;
       await seekVideoSafe(videoPlayer, 0);
       updateLiveOverlay();
       syncNativeVttTrack();
       renderSubtitleEditor();
-      setStatus(`✅ 完成！共辨識 ${audioSegments.length} 句人聲雙語 ＋ ${ocrSegments.length} 句畫面花字（可拉動滑桿或直接拖曳字幕調整高度）。`, 100);
+      setStatus(`✅ 完成！共辨識 ${audioSegments.length} 句人聲雙語 ＋ ${ocrSegments.length} 句畫面花字（可拉動上方「壓制近場歡呼／尖叫聲」滑桿即時試聽並燒錄）。`, 100);
     } catch (err) {
       if (!abortFlag) setStatus(`❌ 發生錯誤：${err.message}`);
     } finally {
@@ -1195,10 +1365,14 @@ ${hint}`;
 
   exportVideoBtn.onclick = async () => {
     if (!subtitles.length) return alert('請先生成字幕！');
+    clearSingleLinePreview();
     exportVideoBtn.disabled = true;
     analyzeBtn.disabled = true;
 
     try {
+      initAudioProcessingGraph();
+      applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
+
       const chosenZhFont = zhFontSelect.value;
       const chosenKrFont = krFontSelect.value;
       const chosenZhColor = zhColorInput.value;
@@ -1212,6 +1386,7 @@ ${hint}`;
       }
 
       await videoPlayer.pause();
+      isProgrammaticSeek = true;
       await seekVideoSafe(videoPlayer, 0);
 
       const w = videoPlayer.videoWidth || 1280;
@@ -1221,9 +1396,15 @@ ${hint}`;
       const ctx = renderCanvas.getContext('2d');
 
       const canvasStream = renderCanvas.captureStream(30);
-      const videoStream = videoPlayer.captureStream ? videoPlayer.captureStream() : videoPlayer.mozCaptureStream();
-      const audioTracks = videoStream.getAudioTracks();
-      if (audioTracks.length > 0) canvasStream.addTrack(audioTracks[0]);
+
+      // 優先使用經過「壓制歡呼聲」處理後的音訊串流，確保下載影片套用降噪設定
+      if (exportStreamDestNode && exportStreamDestNode.stream.getAudioTracks().length > 0) {
+        canvasStream.addTrack(exportStreamDestNode.stream.getAudioTracks()[0]);
+      } else {
+        const videoStream = videoPlayer.captureStream ? videoPlayer.captureStream() : videoPlayer.mozCaptureStream();
+        const audioTracks = videoStream.getAudioTracks();
+        if (audioTracks.length > 0) canvasStream.addTrack(audioTracks[0]);
+      }
 
       const mime = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2')
         ? 'video/mp4;codecs=avc1,mp4a.40.2'
@@ -1278,7 +1459,7 @@ ${hint}`;
         }
 
         const pct = videoPlayer.duration ? Math.round((t / videoPlayer.duration) * 100) : 0;
-        setStatus(`正在燒錄字幕並錄製影片（請保持此分頁開啟）：${pct}%`, pct);
+        setStatus(`正在燒錄字幕並錄製影片（已套用 ${cheerSuppressRange.value}% 歡呼壓制，請保持分頁開啟）：${pct}%`, pct);
 
         if (!videoPlayer.ended && !videoPlayer.paused) {
           animId = requestAnimationFrame(drawFrame);

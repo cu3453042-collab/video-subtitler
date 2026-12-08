@@ -173,14 +173,14 @@
   <div class="row">
     <div class="box-group" style="border-color:#831843; background:#190c18;">
       <div class="box-title" style="color:#f9a8d4;">
-        <span>🎵 唱歌片段專區：從網路抓取官方歌詞＋自動對齊唱歌時間軸（預設韓文在上、中文在下）</span>
+        <span>🎵 純唱歌／歌曲片段專區：自動轉換歌名抓動態 LRC 歌詞＋強制對齊時間軸</span>
       </div>
       <div class="row" style="margin-bottom:0;">
-        <input type="text" id="songQueryInput" placeholder="輸入歌名＋歌手（例：하늘바라기 鄭恩地 或 11:11 太妍）">
+        <input type="text" id="songQueryInput" placeholder="輸入歌名＋歌手（中/韓/英皆可，例：鄭恩地 希望天空 或 11:11 太妍）">
         <button type="button" id="fetchLyricsBtn" class="btn-lyric">🎤 抓取歌詞並對齊此時段</button>
       </div>
       <div style="font-size:11px; color:#f472b6;">
-        💡 建議先在上方設定唱歌起訖時間（例如 02:15 到 05:40），再按「抓取歌詞並對齊此時段」，系統會優先從 LRCLIB 官方歌詞庫抓正確歌詞並自動切換為「韓文在上 ＋ 中文在下」。
+        💡 純唱歌影片請直接按粉紅色「抓取歌詞並對齊此時段」（無需按下方 Talk 辨識），系統會自動轉成原文歌名去抓動態 LRC 秒數並強制對齊。
       </div>
     </div>
   </div>
@@ -226,12 +226,14 @@
     <label for="cheerSuppressRange">🔇 壓制近場歡呼／尖叫聲：</label>
     <input type="range" id="cheerSuppressRange" min="0" max="100" step="5" value="0">
     <span class="audio-badge" id="cheerSuppressVal">0%</span>
-    <span style="font-size:11px; color:#7dd3fc;">（建議 55%～75%，即時壓低爆音尖叫、保留主唱人聲）</span>
+    <span style="font-size:11px; color:#7dd3fc;">（中置主唱提取＋刺耳尖叫頻段削波，預覽與下載皆即時生效）</span>
   </div>
 
   <div class="row" style="width:100%; justify-content:space-between;">
     <button id="fullscreenBtn" class="btn-fs">⛶ 全螢幕雙語預覽</button>
     <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <button type="button" id="shiftLyricMinusBtn" class="btn-mini" style="border-color:#831843; color:#f9a8d4;">⏪ 歌詞提前 0.5s</button>
+      <button type="button" id="shiftLyricPlusBtn" class="btn-mini" style="border-color:#831843; color:#f9a8d4;">⏩ 歌詞延後 0.5s</button>
       <button type="button" id="resetPosBtn" class="btn-mini">↺ 重置字幕位置</button>
       <input type="file" id="customFontFile" accept=".ttf,.otf,.woff,.woff2" style="display:none;">
       <button type="button" id="uploadFontBtn" class="btn-mini">📂 載入本機字型檔 (.ttf/.otf)</button>
@@ -369,6 +371,8 @@
   const videoPlayer = document.getElementById('videoPlayer');
   const fullscreenBtn = document.getElementById('fullscreenBtn');
   const fsExitBtn = document.getElementById('fsExitBtn');
+  const shiftLyricMinusBtn = document.getElementById('shiftLyricMinusBtn');
+  const shiftLyricPlusBtn = document.getElementById('shiftLyricPlusBtn');
   const resetPosBtn = document.getElementById('resetPosBtn');
   const ovTopBox = document.getElementById('ovTopBox');
   const ovBottomBox = document.getElementById('ovBottomBox');
@@ -407,7 +411,6 @@
   let gemIdx = 0;
   let abortFlag = false;
 
-  // 取得單句適用的排列順序（歌曲歌詞 vs Talk 對話）
   function getOrderForSegment(seg) {
     return seg && seg.type === 'lyric' ? lyricOrderSelect.value : subOrderSelect.value;
   }
@@ -458,11 +461,38 @@
     rangeEndInput.value = '';
   };
 
-  // Web Audio API：即時近場歡呼／尖叫壓制管線
+  function shiftLyricTimestamps(deltaSec) {
+    const lyricCount = subtitles.filter(s => s.type === 'lyric').length;
+    if (!lyricCount) return alert('目前還沒有歌曲歌詞字幕可微調！');
+    const maxDur = videoPlayer.duration || 99999;
+    subtitles.forEach(s => {
+      if (s.type === 'lyric') {
+        const len = Math.max(0.5, s.end - s.start);
+        s.start = Math.max(0, Math.min(maxDur - len, s.start + deltaSec));
+        s.end = Math.min(maxDur, s.start + len);
+      }
+    });
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+    setStatus(`🎵 已將全部 ${lyricCount} 句歌曲歌詞時間軸${deltaSec > 0 ? '延後' : '提前'} ${Math.abs(deltaSec)} 秒。`);
+  }
+
+  shiftLyricMinusBtn.onclick = () => shiftLyricTimestamps(-0.5);
+  shiftLyricPlusBtn.onclick = () => shiftLyricTimestamps(0.5);
+
+  // Web Audio API：立體聲中置主唱提取 (Mid-Side) + 尖叫頻段削波 + 硬限幅
   let audioCtx = null;
   let mediaSourceNode = null;
+  let splitterNode = null;
+  let mergerNode = null;
+  let midGainL = null;
+  let midGainR = null;
+  let sideGainL = null;
+  let sideGainR = null;
   let highpassNode = null;
-  let vocalPresenceNode = null;
+  let screamCut1Node = null;
+  let screamCut2Node = null;
   let compressorNode = null;
   let makeupGainNode = null;
   let exportStreamDestNode = null;
@@ -478,31 +508,57 @@
     audioCtx = new Ctx();
     mediaSourceNode = audioCtx.createMediaElementSource(videoPlayer);
 
+    splitterNode = audioCtx.createChannelSplitter(2);
+    mergerNode = audioCtx.createChannelMerger(2);
+
+    midGainL = audioCtx.createGain(); midGainL.gain.value = 1.0;
+    sideGainL = audioCtx.createGain(); sideGainL.gain.value = 0.0;
+    midGainR = audioCtx.createGain(); midGainR.gain.value = 1.0;
+    sideGainR = audioCtx.createGain(); sideGainR.gain.value = 0.0;
+
+    mediaSourceNode.connect(splitterNode);
+    splitterNode.connect(midGainL, 0);
+    splitterNode.connect(sideGainL, 1);
+    splitterNode.connect(sideGainR, 0);
+    splitterNode.connect(midGainR, 1);
+
+    midGainL.connect(mergerNode, 0, 0);
+    sideGainL.connect(mergerNode, 0, 0);
+    sideGainR.connect(mergerNode, 0, 1);
+    midGainR.connect(mergerNode, 0, 1);
+
     highpassNode = audioCtx.createBiquadFilter();
     highpassNode.type = 'highpass';
     highpassNode.frequency.value = 20;
 
-    vocalPresenceNode = audioCtx.createBiquadFilter();
-    vocalPresenceNode.type = 'peaking';
-    vocalPresenceNode.frequency.value = 2800;
-    vocalPresenceNode.Q.value = 1.1;
-    vocalPresenceNode.gain.value = 0;
+    screamCut1Node = audioCtx.createBiquadFilter();
+    screamCut1Node.type = 'peaking';
+    screamCut1Node.frequency.value = 2400;
+    screamCut1Node.Q.value = 1.8;
+    screamCut1Node.gain.value = 0;
+
+    screamCut2Node = audioCtx.createBiquadFilter();
+    screamCut2Node.type = 'peaking';
+    screamCut2Node.frequency.value = 4200;
+    screamCut2Node.Q.value = 1.6;
+    screamCut2Node.gain.value = 0;
 
     compressorNode = audioCtx.createDynamicsCompressor();
     compressorNode.threshold.value = 0;
-    compressorNode.knee.value = 6;
+    compressorNode.knee.value = 2;
     compressorNode.ratio.value = 1;
-    compressorNode.attack.value = 0.002;
-    compressorNode.release.value = 0.14;
+    compressorNode.attack.value = 0.001;
+    compressorNode.release.value = 0.18;
 
     makeupGainNode = audioCtx.createGain();
     makeupGainNode.gain.value = 1.0;
 
     exportStreamDestNode = audioCtx.createMediaStreamDestination();
 
-    mediaSourceNode.connect(highpassNode);
-    highpassNode.connect(vocalPresenceNode);
-    vocalPresenceNode.connect(compressorNode);
+    mergerNode.connect(highpassNode);
+    highpassNode.connect(screamCut1Node);
+    screamCut1Node.connect(screamCut2Node);
+    screamCut2Node.connect(compressorNode);
     compressorNode.connect(makeupGainNode);
     makeupGainNode.connect(audioCtx.destination);
     makeupGainNode.connect(exportStreamDestNode);
@@ -521,17 +577,32 @@
     const t = clamped / 100;
 
     if (clamped === 0) {
+      midGainL.gain.setTargetAtTime(1.0, now, 0.02);
+      sideGainL.gain.setTargetAtTime(0.0, now, 0.02);
+      midGainR.gain.setTargetAtTime(1.0, now, 0.02);
+      sideGainR.gain.setTargetAtTime(0.0, now, 0.02);
+
       highpassNode.frequency.setTargetAtTime(20, now, 0.02);
-      vocalPresenceNode.gain.setTargetAtTime(0, now, 0.02);
+      screamCut1Node.gain.setTargetAtTime(0, now, 0.02);
+      screamCut2Node.gain.setTargetAtTime(0, now, 0.02);
       compressorNode.threshold.setTargetAtTime(0, now, 0.02);
       compressorNode.ratio.setTargetAtTime(1, now, 0.02);
       makeupGainNode.gain.setTargetAtTime(1.0, now, 0.02);
     } else {
-      highpassNode.frequency.setTargetAtTime(60 + t * 80, now, 0.02);
-      vocalPresenceNode.gain.setTargetAtTime(t * 2.5, now, 0.02);
-      compressorNode.threshold.setTargetAtTime(-10 - t * 24, now, 0.02);
-      compressorNode.ratio.setTargetAtTime(2 + t * 14, now, 0.02);
-      makeupGainNode.gain.setTargetAtTime(1.0 + t * 0.45, now, 0.02);
+      const mainMix = 1.0 - t * 0.45;
+      const crossMix = t * 0.45;
+      midGainL.gain.setTargetAtTime(mainMix, now, 0.02);
+      sideGainL.gain.setTargetAtTime(crossMix, now, 0.02);
+      midGainR.gain.setTargetAtTime(mainMix, now, 0.02);
+      sideGainR.gain.setTargetAtTime(crossMix, now, 0.02);
+
+      highpassNode.frequency.setTargetAtTime(80 + t * 140, now, 0.02);
+      screamCut1Node.gain.setTargetAtTime(-2 - t * 14, now, 0.02);
+      screamCut2Node.gain.setTargetAtTime(-2 - t * 12, now, 0.02);
+
+      compressorNode.threshold.setTargetAtTime(-14 - t * 24, now, 0.02);
+      compressorNode.ratio.setTargetAtTime(6 + t * 14, now, 0.02);
+      makeupGainNode.gain.setTargetAtTime(1.0 + t * 0.15, now, 0.02);
     }
   }
 
@@ -909,7 +980,7 @@
     subtitles = [];
     ovTopBox.innerHTML = '';
     ovBottomBox.innerHTML = '';
-    setStatus(`已載入影片：${file.name}（${(file.size / 1024 / 1024).toFixed(1)} MB），可設定時間區間或直接開始辨識。`);
+    setStatus(`已載入影片：${file.name}（${(file.size / 1024 / 1024).toFixed(1)} MB），純唱歌片段請直接輸入歌名按粉紅色按鈕，Talk 片段請按下方辨識按鈕。`);
   });
 
   cancelBtn.onclick = () => {
@@ -1013,7 +1084,7 @@
       if (noSpeech > 0.55 && logProb < -0.7) return true;
       if (noSpeech > 0.75) return true;
     } else {
-      if (noSpeech > 0.92) return true;
+      if (noSpeech > 0.95) return true;
     }
 
     const cleanText = text.replace(/[\s.!?。！？~～♪♫]/g, '');
@@ -1024,14 +1095,14 @@
     if (commonHallucinations.some(h => cleanText === h || cleanText === h + h)) return true;
 
     const rms = getSegmentRms(samples, sampleRate, seg.start, seg.end);
-    if (rms < (isSingingMode ? 0.004 : 0.008)) return true;
+    if (rms < (isSingingMode ? 0.003 : 0.008)) return true;
 
     return false;
   }
 
   async function transcribeAudioWithTimestamps(audioData, isSingingMode = false) {
     if (!audioData || !audioData.blob || abortFlag) return [];
-    setStatus(isSingingMode ? '正在偵測歌聲演唱時間軸...' : '階段 1/3：正在聽寫人聲對話並過濾靜音幻覺...', 22);
+    setStatus(isSingingMode ? '正在偵測歌聲演唱時間錨點...' : '階段 1/3：正在聽寫人聲對話並過濾靜音幻覺...', 25);
     const keys = getKeys(groqKeyInput);
     const startIdx = groqIdx++;
     const models = ['whisper-large-v3', 'whisper-large-v3-turbo'];
@@ -1150,28 +1221,48 @@ ${hint}${JSON.stringify(batch)}`;
     }
   }
 
-  async function fetchOfficialLyricsFromWeb(songQuery) {
-    setStatus(`正在從網路歌詞庫搜尋「${songQuery}」的官方歌詞...`, 15);
+  // 自動標準化歌名與歌手（把中文譯名轉為韓文/英文原名），再從 LRCLIB 抓取動態 LRC 歌詞
+  async function fetchOfficialLyricsFromWeb(rawQuery) {
+    setStatus(`正在解析歌曲「${rawQuery}」的官方名稱並搜尋動態歌詞...`, 15);
+    let searchCandidates = [rawQuery];
+
     try {
-      const url = `https://lrclib.net/api/search?q=${encodeURIComponent(songQuery)}`;
-      const res = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 10000);
-      if (res.ok) {
-        const list = await res.json();
-        if (Array.isArray(list) && list.length > 0) {
-          const best = list.find(item => item.syncedLyrics && item.syncedLyrics.length > 40)
-            || list.find(item => item.plainLyrics && item.plainLyrics.length > 40)
-            || list[0];
-          if (best) {
-            return {
-              trackName: best.trackName || songQuery,
-              artistName: best.artistName || '',
-              syncedLyrics: best.syncedLyrics || '',
-              plainLyrics: best.plainLyrics || ''
-            };
-          }
-        }
+      const norm = await callGeminiJson(
+        `請將使用者輸入的歌曲查詢「${rawQuery}」轉換為音樂資料庫最容易搜到的標準名稱。回傳 JSON：{"track_orig": "原文歌名(韓/英/日)", "artist_orig": "原文歌手名(韓/英/日)", "track_en": "英文歌名(若無則同track_orig)"}`,
+        8000
+      );
+      if (norm && norm.track_orig) {
+        searchCandidates = [
+          `${norm.track_orig} ${norm.artist_orig || ''}`.trim(),
+          norm.track_orig.trim(),
+          norm.track_en ? `${norm.track_en} ${norm.artist_orig || ''}`.trim() : '',
+          rawQuery
+        ].filter(Boolean);
       }
     } catch (e) {}
+
+    for (const q of [...new Set(searchCandidates)]) {
+      try {
+        const url = `https://lrclib.net/api/search?q=${encodeURIComponent(q)}`;
+        const res = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 10000);
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list) && list.length > 0) {
+            const best = list.find(item => item.syncedLyrics && item.syncedLyrics.length > 40)
+              || list.find(item => item.plainLyrics && item.plainLyrics.length > 40)
+              || list[0];
+            if (best) {
+              return {
+                trackName: best.trackName || q,
+                artistName: best.artistName || '',
+                syncedLyrics: best.syncedLyrics || '',
+                plainLyrics: best.plainLyrics || ''
+              };
+            }
+          }
+        }
+      } catch (e) {}
+    }
     return null;
   }
 
@@ -1189,18 +1280,20 @@ ${hint}${JSON.stringify(batch)}`;
     return out;
   }
 
+  // 純唱歌片段專用：不依賴 Whisper 聽寫，直接抓 LRC 時間軸強制對齊影片區間並翻譯
   fetchLyricsBtn.onclick = async () => {
-    if (!getKeys(groqKeyInput).length || !getKeys(geminiKeyInput).length) {
-      return alert('請先在上方貼上 Groq Key 與 Gemini Key！');
+    if (!getKeys(geminiKeyInput).length) {
+      return alert('請先在上方貼上 Gemini Key！');
     }
     const file = videoFileInput.files?.[0];
     if (!file) return alert('請先選擇影片檔案！');
     const songQuery = songQueryInput.value.trim();
-    if (!songQuery) return alert('請輸入歌名或歌手名稱（例如：하늘바라기 鄭恩地）！');
+    if (!songQuery) return alert('請輸入歌名或歌手名稱（例如：鄭恩地 希望天空 或 11:11 太妍）！');
 
     const totalDuration = videoPlayer.duration || 9999;
     const { startSec, endSec } = getSelectedTimeRange(totalDuration);
-    if (endSec - startSec < 2) return alert('時間區間太短，請確認起始與結束時間！');
+    const clipLen = endSec - startSec;
+    if (clipLen < 2) return alert('時間區間太短，請確認起始與結束時間！');
 
     clearSingleLinePreview();
     abortFlag = false;
@@ -1210,51 +1303,54 @@ ${hint}${JSON.stringify(batch)}`;
 
     try {
       const webLyrics = await fetchOfficialLyricsFromWeb(songQuery);
-      const audioData = await extractMono16kWavRange(file, startSec, endSec);
-      if (audioData && audioData.blob.size > 24.5 * 1024 * 1024) {
-        throw new Error('唱歌區間音軌超過 24.5 MB（約 13 分鐘），請縮短時間區間。');
-      }
-      const vocalAnchors = await transcribeAudioWithTimestamps(audioData, true);
       if (abortFlag) return;
 
-      setStatus(`正在將「${webLyrics ? webLyrics.trackName : songQuery}」官方歌詞對齊至影片時間軸並翻譯...`, 65);
+      let vocalAnchors = [];
+      if (getKeys(groqKeyInput).length) {
+        const audioData = await extractMono16kWavRange(file, startSec, endSec);
+        if (audioData && audioData.blob.size <= 24.5 * 1024 * 1024) {
+          vocalAnchors = await transcribeAudioWithTimestamps(audioData, true);
+        }
+      }
+      if (abortFlag) return;
+
+      setStatus(`正在將「${webLyrics ? webLyrics.trackName : songQuery}」歌詞對齊至 ${formatMinSec(startSec)}～${formatMinSec(endSec)} 並翻譯...`, 65);
 
       const lrcParsed = webLyrics ? parseLrcLines(webLyrics.syncedLyrics) : [];
       const lyricsReference = webLyrics
         ? `【網路官方歌詞來源】：${webLyrics.trackName} - ${webLyrics.artistName}\n` +
           (lrcParsed.length
-            ? `【標準帶時間軸歌詞 (LRC)】：\n${lrcParsed.map(l => `[${l.sec.toFixed(1)}s] ${l.text}`).join('\n')}`
+            ? `【官方動態歌詞相對秒數 (LRC)】：\n${lrcParsed.map(l => `[+${l.sec.toFixed(1)}s] ${l.text}`).join('\n')}`
             : `【官方純文字歌詞】：\n${webLyrics.plainLyrics}`)
-        : `【指定歌曲】：${songQuery}（歌詞庫無完全相符條目，請依據你的歌曲知識庫補全該首歌曲的正確官方原文字詞）`;
+        : `【指定歌曲】：${songQuery}（歌詞庫無相符條目，請依據你的歌曲知識庫完整寫出該首歌曲的正確官方原文歌詞）`;
 
-      const anchorsJson = vocalAnchors.length
-        ? JSON.stringify(vocalAnchors.map(v => ({ start: Number(v.start.toFixed(2)), end: Number(v.end.toFixed(2)), heard: v.orig })))
-        : `[]（此段背景音樂較大，請在 ${startSec.toFixed(1)}s 到 ${endSec.toFixed(1)}s 之間依歌曲節奏合理分配每句歌詞時間）`;
+      const anchorsInfo = vocalAnchors.length
+        ? `【現場音軌偵測到的歌聲時間點】：${JSON.stringify(vocalAnchors.map(v => ({ start: Number(v.start.toFixed(2)), end: Number(v.end.toFixed(2)), heard: v.orig })))}`
+        : `【現場音軌狀態】：背景伴奏與歡呼聲較大，請直接根據「官方動態歌詞相對秒數 (LRC)」的句間間隔，將歌詞起始點對齊影片第 ${startSec.toFixed(1)} 秒（若前奏約 10～15 秒，可依歌曲節奏微調），並鋪滿至第 ${endSec.toFixed(1)} 秒。`;
 
       const alignPrompt = `你是一位專業演唱會字幕組時間軸與歌詞翻譯師。
-任務：將「官方正確歌詞」對齊到這段現場演唱影片的時間軸（區間：${startSec.toFixed(1)}s ～ ${endSec.toFixed(1)}s），並翻成優美自然的台灣「繁體中文」。
+任務：為這段純唱歌影片區間（影片絕對時間：${startSec.toFixed(2)}s ～ ${endSec.toFixed(2)}s，總長 ${clipLen.toFixed(1)} 秒）產生雙語歌詞字幕。
 
 ${lyricsReference}
 
-【影片實際聽到的歌聲時間錨點 (秒數與現場聽寫參考)】：
-${anchorsJson}
+${anchorsInfo}
 
-【嚴格規則】：
-1. **以官方正確歌詞為準**：現場收音（heard）常有聽錯或漏字，請務必使用官方正確的韓文/原文歌詞作為 "orig"，不要照抄現場聽錯的字（若是副歌/片段只唱了整首歌的一部分，請只輸出該片段實際有唱到的段落）。
-2. **精準時間軸**：每句的 "start" 與 "end" 必須落在 ${startSec.toFixed(2)} 到 ${endSec.toFixed(2)} 秒之間，對齊歌聲錨點，且後一句的 start 不可小於前一句的 end。
-3. **移除重複無意義灌水**：不可出現無意義重複的幻覺句。
-4. 嚴格回傳 JSON 陣列：[{"start": 浮點數秒, "end": 浮點數秒, "orig": "官方原文歌詞", "zh": "繁體中文歌詞翻譯"}]。`;
+【嚴格輸出規則】：
+1. **必須輸出完整歌詞字幕**：絕對不可回傳空陣列 []。
+2. **時間軸換算**：如果上方有「官方動態歌詞相對秒數 (+Xs)」，請計算合理的時間偏移量，讓唱出的歌詞精準落在影片 ${startSec.toFixed(2)}s 到 ${endSec.toFixed(2)}s 之間（例如：若影片一開頭就是第一句歌詞，就把第一句的相對秒數對齊到 ${startSec.toFixed(2)}s；若只有唱副歌片段，請擷取對應段落並對齊到 ${startSec.toFixed(2)}s～${endSec.toFixed(2)}s）。
+3. **以官方正確原文為準**："orig" 放官方韓文/原文歌詞，"zh" 放優美自然的台灣繁體中文翻譯。
+4. 嚴格回傳 JSON 陣列：[{"start": 浮點數秒, "end": 浮點數秒, "orig": "官方原文歌詞", "zh": "繁體中文翻譯"}]。`;
 
       const alignedLyrics = await callGeminiJson(alignPrompt, 28000);
       if (abortFlag) return;
       if (!Array.isArray(alignedLyrics) || !alignedLyrics.length) {
-        throw new Error('無法對齊歌詞，請確認歌名是否正確或擴大時間區間再試一次。');
+        throw new Error('Gemini 未回傳歌詞資料，請確認 API Key 額度或換一組 Key 再試。');
       }
 
       const newLyricItems = alignedLyrics
         .map(item => ({
           start: Math.max(startSec, Number(item.start) || startSec),
-          end: Math.min(endSec, Math.max((Number(item.start) || startSec) + 0.5, Number(item.end) || (startSec + 2))),
+          end: Math.min(endSec, Math.max((Number(item.start) || startSec) + 0.8, Number(item.end) || (startSec + 3))),
           orig: (item.orig || '').trim(),
           zh: (item.zh || '').trim(),
           type: 'lyric'
@@ -1268,7 +1364,7 @@ ${anchorsJson}
       updateLiveOverlay();
       syncNativeVttTrack();
       renderSubtitleEditor();
-      setStatus(`🎵 完成！已為 ${formatMinSec(startSec)}～${formatMinSec(endSec)} 對齊 ${newLyricItems.length} 句「${webLyrics ? webLyrics.trackName : songQuery}」雙語歌詞（韓文在上、中文在下）！`, 100);
+      setStatus(`🎵 完成！已為 ${formatMinSec(startSec)}～${formatMinSec(endSec)} 產生 ${newLyricItems.length} 句「${webLyrics ? webLyrics.trackName : songQuery}」雙語歌詞（若整體微差半秒，可用預覽列「歌詞提前/延後 0.5s」微調）！`, 100);
     } catch (err) {
       if (!abortFlag) setStatus(`❌ 歌詞對齊失敗：${err.message}`);
     } finally {
@@ -1596,7 +1692,7 @@ ${hint}`;
 
       if (abortFlag) return;
       const combinedNew = [...audioSegments, ...ocrSegments];
-      if (!combinedNew.length) throw new Error('指定時間區間內未偵測到可翻譯的語音或畫面文字。');
+      if (!combinedNew.length) throw new Error('指定時間區間內未偵測到可翻譯的語音或畫面文字（若是純唱歌影片，請改用上方粉紅色歌詞按鈕）。');
 
       mergeOrReplaceSubtitles(combinedNew, startSec, endSec);
 
@@ -1605,7 +1701,7 @@ ${hint}`;
       updateLiveOverlay();
       syncNativeVttTrack();
       renderSubtitleEditor();
-      setStatus(`✅ 完成（時段 ${formatMinSec(startSec)}～${formatMinSec(endSec)}）！目前總計 ${subtitles.length} 句字幕（可再切換時段抓取歌曲歌詞或繼續辨識）。`, 100);
+      setStatus(`✅ 完成（時段 ${formatMinSec(startSec)}～${formatMinSec(endSec)}）！目前總計 ${subtitles.length} 句字幕。`, 100);
     } catch (err) {
       if (!abortFlag) setStatus(`❌ 發生錯誤：${err.message}`);
     } finally {

@@ -54,7 +54,7 @@
     .panel { background: var(--card); padding: 14px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 14px; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
     .row:last-child { margin-bottom: 0; }
-    input[type="password"], input[type="text"], select { background: var(--bg); color: var(--text); border: 1px solid #475569; padding: 9px 11px; border-radius: 8px; font-size: 13px; flex: 1; min-width: 140px; }
+    input[type="password"], input[type="text"], select { background: var(--bg); color: var(--text); border: 1px solid #475569; padding: 9px 11px; border-radius: 8px; font-size: 13px; flex: 1; min-width: 130px; }
     input[type="file"] { background: var(--bg); color: var(--text); border: 1px dashed #64748b; padding: 10px; border-radius: 8px; width: 100%; font-size: 13px; cursor: pointer; }
     .chk-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #fde68a; background: #1e1b18; border: 1px solid #78350f; padding: 8px 12px; border-radius: 8px; cursor: pointer; width: 100%; }
     .chk-label input { width: 16px; height: 16px; accent-color: var(--ocr); cursor: pointer; }
@@ -169,18 +169,19 @@
     </div>
   </div>
 
-  <!-- 唱歌片段聯網抓歌詞區塊 -->
+  <!-- 唱歌片段聯網抓歌詞區塊（歌手與歌名獨立欄位 + AI 親耳聽歌對齊） -->
   <div class="row">
     <div class="box-group" style="border-color:#831843; background:#190c18;">
       <div class="box-title" style="color:#f9a8d4;">
-        <span>🎵 純唱歌／歌曲片段專區：自動轉換歌名抓動態 LRC 歌詞＋強制對齊時間軸</span>
+        <span>🎵 純唱歌／歌曲片段專區：分欄精準搜官方歌詞 ＋ AI 親耳聽整段歌聲對齊秒數</span>
       </div>
       <div class="row" style="margin-bottom:0;">
-        <input type="text" id="songQueryInput" placeholder="輸入歌名＋歌手（中/韓/英皆可，例：鄭恩地 希望天空 或 11:11 太妍）">
-        <button type="button" id="fetchLyricsBtn" class="btn-lyric">🎤 抓取歌詞並對齊此時段</button>
+        <input type="text" id="songTitleInput" placeholder="歌名（中/韓/英皆可，例：사랑아 或 愛情啊）">
+        <input type="text" id="songArtistInput" placeholder="歌手（中/韓/英皆可，例：더원 或 The One）">
+        <button type="button" id="fetchLyricsBtn" class="btn-lyric">🎧 AI 聽歌並對齊歌詞</button>
       </div>
       <div style="font-size:11px; color:#f472b6;">
-        💡 純唱歌影片請直接按粉紅色「抓取歌詞並對齊此時段」（無需按下方 Talk 辨識），系統會自動轉成原文歌名去抓動態 LRC 秒數並強制對齊。
+        💡 系統會先用「歌名＋歌手」分別比對官方資料庫抓出完整歌詞，再將整段演唱音軌送給 Gemini <b>親耳邊聽邊對照歌詞</b>標記秒數，自動跳過前奏與間奏、不漏句。
       </div>
     </div>
   </div>
@@ -356,7 +357,8 @@
   const setEndNowBtn = document.getElementById('setEndNowBtn');
   const clearRangeBtn = document.getElementById('clearRangeBtn');
   const mergeSubChk = document.getElementById('mergeSubChk');
-  const songQueryInput = document.getElementById('songQueryInput');
+  const songTitleInput = document.getElementById('songTitleInput');
+  const songArtistInput = document.getElementById('songArtistInput');
   const fetchLyricsBtn = document.getElementById('fetchLyricsBtn');
   const enableOcrChk = document.getElementById('enableOcr');
   const maskCornersChk = document.getElementById('maskCornersChk');
@@ -450,16 +452,9 @@
     return { startSec, endSec };
   }
 
-  setStartNowBtn.onclick = () => {
-    rangeStartInput.value = formatMinSec(videoPlayer.currentTime);
-  };
-  setEndNowBtn.onclick = () => {
-    rangeEndInput.value = formatMinSec(videoPlayer.currentTime);
-  };
-  clearRangeBtn.onclick = () => {
-    rangeStartInput.value = '';
-    rangeEndInput.value = '';
-  };
+  setStartNowBtn.onclick = () => { rangeStartInput.value = formatMinSec(videoPlayer.currentTime); };
+  setEndNowBtn.onclick = () => { rangeEndInput.value = formatMinSec(videoPlayer.currentTime); };
+  clearRangeBtn.onclick = () => { rangeStartInput.value = ''; rangeEndInput.value = ''; };
 
   function shiftLyricTimestamps(deltaSec) {
     const lyricCount = subtitles.filter(s => s.type === 'lyric').length;
@@ -980,7 +975,7 @@
     subtitles = [];
     ovTopBox.innerHTML = '';
     ovBottomBox.innerHTML = '';
-    setStatus(`已載入影片：${file.name}（${(file.size / 1024 / 1024).toFixed(1)} MB），純唱歌片段請直接輸入歌名按粉紅色按鈕，Talk 片段請按下方辨識按鈕。`);
+    setStatus(`已載入影片：${file.name}（${(file.size / 1024 / 1024).toFixed(1)} MB），純唱歌片段請輸入歌名與歌手按「🎧 AI 聽歌並對齊歌詞」。`);
   });
 
   cancelBtn.onclick = () => {
@@ -991,8 +986,43 @@
     fetchLyricsBtn.disabled = false;
   };
 
-  async function extractMono16kWavRange(file, startSec, endSec) {
-    setStatus(`正在提取 ${formatMinSec(startSec)} ～ ${formatMinSec(endSec)} 音軌...`, 8);
+  function encodeWavBlob(channelData, sampleRate) {
+    const wavBuffer = new ArrayBuffer(44 + channelData.length * 2);
+    const view = new DataView(wavBuffer);
+    const writeStr = (offset, s) => { for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + channelData.length * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, channelData.length * 2, true);
+
+    let offset = 44;
+    for (let i = 0; i < channelData.length; i++, offset += 2) {
+      const s = Math.max(-1, Math.min(1, channelData[i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    return new Blob([wavBuffer], { type: 'audio/wav' });
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function extractMonoWavRange(file, startSec, endSec, targetRate = 16000) {
+    setStatus(`正在提取 ${formatMinSec(startSec)} ～ ${formatMinSec(endSec)} 音軌...`, 12);
     try {
       const arrayBuf = await file.arrayBuffer();
       const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1004,7 +1034,6 @@
       const clipDuration = safeEnd - safeStart;
       if (clipDuration < 0.2) return null;
 
-      const targetRate = 16000;
       const frameCount = Math.ceil(clipDuration * targetRate);
       const offlineCtx = new OfflineAudioContext(1, frameCount, targetRate);
       const src = offlineCtx.createBufferSource();
@@ -1020,30 +1049,8 @@
       }
       if (maxAmp < 0.002) return null;
 
-      const wavBuffer = new ArrayBuffer(44 + channelData.length * 2);
-      const view = new DataView(wavBuffer);
-      const writeStr = (offset, s) => { for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i)); };
-      writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + channelData.length * 2, true);
-      writeStr(8, 'WAVE');
-      writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, targetRate, true);
-      view.setUint32(28, targetRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, 'data');
-      view.setUint32(40, channelData.length * 2, true);
-
-      let offset = 44;
-      for (let i = 0; i < channelData.length; i++, offset += 2) {
-        const s = Math.max(-1, Math.min(1, channelData[i]));
-        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-      }
       return {
-        blob: new Blob([wavBuffer], { type: 'audio/wav' }),
+        blob: encodeWavBlob(channelData, targetRate),
         samples: channelData,
         sampleRate: targetRate,
         offsetSec: safeStart
@@ -1067,25 +1074,18 @@
     return count > 0 ? Math.sqrt(sumSq / count) : 0;
   }
 
-  function isWhisperHallucination(seg, samples, sampleRate, isSingingMode = false) {
+  function isWhisperHallucination(seg, samples, sampleRate) {
     const text = (seg.orig || '').trim();
     if (!text) return true;
 
     const parts = text.split(/[.!?。！？,\s]+/).map(p => p.trim()).filter(Boolean);
-    if (parts.length >= 3) {
-      const uniqueParts = new Set(parts);
-      if (uniqueParts.size === 1) return true;
-    }
-    if (!isSingingMode && /(.{2,15})\1{2,}/.test(text.replace(/[\s.!?。！？]/g, ''))) return true;
+    if (parts.length >= 3 && new Set(parts).size === 1) return true;
+    if (/(.{2,15})\1{2,}/.test(text.replace(/[\s.!?。！？]/g, ''))) return true;
 
     const noSpeech = typeof seg.no_speech_prob === 'number' ? seg.no_speech_prob : 0;
     const logProb = typeof seg.avg_logprob === 'number' ? seg.avg_logprob : 0;
-    if (!isSingingMode) {
-      if (noSpeech > 0.55 && logProb < -0.7) return true;
-      if (noSpeech > 0.75) return true;
-    } else {
-      if (noSpeech > 0.95) return true;
-    }
+    if (noSpeech > 0.55 && logProb < -0.7) return true;
+    if (noSpeech > 0.75) return true;
 
     const cleanText = text.replace(/[\s.!?。！？~～♪♫]/g, '');
     const commonHallucinations = [
@@ -1095,14 +1095,14 @@
     if (commonHallucinations.some(h => cleanText === h || cleanText === h + h)) return true;
 
     const rms = getSegmentRms(samples, sampleRate, seg.start, seg.end);
-    if (rms < (isSingingMode ? 0.003 : 0.008)) return true;
+    if (rms < 0.008) return true;
 
     return false;
   }
 
-  async function transcribeAudioWithTimestamps(audioData, isSingingMode = false) {
+  async function transcribeAudioWithTimestamps(audioData) {
     if (!audioData || !audioData.blob || abortFlag) return [];
-    setStatus(isSingingMode ? '正在偵測歌聲演唱時間錨點...' : '階段 1/3：正在聽寫人聲對話並過濾靜音幻覺...', 25);
+    setStatus('階段 1/3：正在聽寫人聲對話並過濾靜音幻覺...', 25);
     const keys = getKeys(groqKeyInput);
     const startIdx = groqIdx++;
     const models = ['whisper-large-v3', 'whisper-large-v3-turbo'];
@@ -1117,8 +1117,7 @@
           fd.append('response_format', 'verbose_json');
           fd.append('timestamp_granularities[]', 'segment');
           if (srcLangSelect.value) fd.append('language', srcLangSelect.value);
-          const promptTxt = isSingingMode ? songQueryInput.value.trim() : contextHintInput.value.trim();
-          if (promptTxt) fd.append('prompt', promptTxt);
+          if (contextHintInput.value.trim()) fd.append('prompt', contextHintInput.value.trim());
 
           const res = await fetchWithTimeout('https://api.groq.com/openai/v1/audio/transcriptions', {
             method: 'POST',
@@ -1134,13 +1133,13 @@
                 orig: seg.text,
                 no_speech_prob: seg.no_speech_prob,
                 avg_logprob: seg.avg_logprob
-              }, audioData.samples, audioData.sampleRate, isSingingMode))
+              }, audioData.samples, audioData.sampleRate))
               .map(seg => ({
                 start: seg.start + audioData.offsetSec,
                 end: seg.end + audioData.offsetSec,
                 orig: (seg.text || '').trim(),
                 zh: '',
-                type: isSingingMode ? 'lyric' : 'audio'
+                type: 'audio'
               }))
               .filter(seg => seg.orig.length > 0);
           }
@@ -1165,7 +1164,7 @@
     return models;
   }
 
-  async function callGeminiJson(prompt, timeoutMs = 20000) {
+  async function callGeminiParts(parts, timeoutMs = 30000) {
     const gemKeys = getKeys(geminiKeyInput);
     const models = await getAvailableGeminiModels(gemKeys[0]);
     const startKeyIdx = gemIdx++;
@@ -1178,8 +1177,8 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.15, responseMimeType: 'application/json' }
+              contents: [{ parts }],
+              generationConfig: { temperature: 0.12, responseMimeType: 'application/json' }
             })
           }, timeoutMs);
           const data = await res.json();
@@ -1206,7 +1205,7 @@
 嚴格回傳 JSON 陣列：[{"id": 整數, "corrected_orig": "修正後原文", "zh": "繁體中文翻譯"}]。
 ${hint}${JSON.stringify(batch)}`;
 
-      const translatedBatch = await callGeminiJson(prompt, 18000);
+      const translatedBatch = await callGeminiParts([{ text: prompt }], 18000);
       if (Array.isArray(translatedBatch)) {
         for (const item of translatedBatch) {
           if (segments[item.id]) {
@@ -1221,29 +1220,41 @@ ${hint}${JSON.stringify(batch)}`;
     }
   }
 
-  // 自動標準化歌名與歌手（把中文譯名轉為韓文/英文原名），再從 LRCLIB 抓取動態 LRC 歌詞
-  async function fetchOfficialLyricsFromWeb(rawQuery) {
-    setStatus(`正在解析歌曲「${rawQuery}」的官方名稱並搜尋動態歌詞...`, 15);
-    let searchCandidates = [rawQuery];
+  // 用分離的「歌名」與「歌手」欄位精準查詢 LRCLIB 官方歌詞
+  async function fetchOfficialLyricsFromWeb(rawTitle, rawArtist) {
+    setStatus(`正在解析「${rawTitle}」${rawArtist ? `（${rawArtist}）` : ''} 並搜尋官方歌詞...`, 18);
+    let trackOrig = rawTitle;
+    let artistOrig = rawArtist;
+    let trackAlt = '';
 
     try {
-      const norm = await callGeminiJson(
-        `請將使用者輸入的歌曲查詢「${rawQuery}」轉換為音樂資料庫最容易搜到的標準名稱。回傳 JSON：{"track_orig": "原文歌名(韓/英/日)", "artist_orig": "原文歌手名(韓/英/日)", "track_en": "英文歌名(若無則同track_orig)"}`,
-        8000
-      );
+      const norm = await callGeminiParts([{
+        text: `請將以下歌曲資訊轉換為韓國/國際音樂資料庫最標準的原文名稱（韓文/英文/日文）。
+歌名輸入：「${rawTitle}」
+歌手輸入：「${rawArtist || '未知'}」
+回傳 JSON：{"track_orig": "原文歌名", "artist_orig": "原文歌手名(若無法確定留空)", "track_en": "英文歌名(若無則留空)"}`
+      }], 8000);
       if (norm && norm.track_orig) {
-        searchCandidates = [
-          `${norm.track_orig} ${norm.artist_orig || ''}`.trim(),
-          norm.track_orig.trim(),
-          norm.track_en ? `${norm.track_en} ${norm.artist_orig || ''}`.trim() : '',
-          rawQuery
-        ].filter(Boolean);
+        trackOrig = norm.track_orig.trim();
+        artistOrig = (norm.artist_orig || rawArtist || '').trim();
+        trackAlt = (norm.track_en || '').trim();
       }
     } catch (e) {}
 
-    for (const q of [...new Set(searchCandidates)]) {
+    const urls = [];
+    if (trackOrig && artistOrig) {
+      urls.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(trackOrig)}&artist_name=${encodeURIComponent(artistOrig)}`);
+    }
+    if (trackOrig) {
+      urls.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(trackOrig)}`);
+    }
+    if (trackAlt && artistOrig) {
+      urls.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(trackAlt)}&artist_name=${encodeURIComponent(artistOrig)}`);
+    }
+    urls.push(`https://lrclib.net/api/search?q=${encodeURIComponent(`${trackOrig} ${artistOrig}`.trim())}`);
+
+    for (const url of [...new Set(urls)]) {
       try {
-        const url = `https://lrclib.net/api/search?q=${encodeURIComponent(q)}`;
         const res = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 10000);
         if (res.ok) {
           const list = await res.json();
@@ -1253,8 +1264,8 @@ ${hint}${JSON.stringify(batch)}`;
               || list[0];
             if (best) {
               return {
-                trackName: best.trackName || q,
-                artistName: best.artistName || '',
+                trackName: best.trackName || trackOrig,
+                artistName: best.artistName || artistOrig,
                 syncedLyrics: best.syncedLyrics || '',
                 plainLyrics: best.plainLyrics || ''
               };
@@ -1263,7 +1274,7 @@ ${hint}${JSON.stringify(batch)}`;
         }
       } catch (e) {}
     }
-    return null;
+    return { trackName: trackOrig, artistName: artistOrig, syncedLyrics: '', plainLyrics: '' };
   }
 
   function parseLrcLines(lrcText) {
@@ -1280,15 +1291,16 @@ ${hint}${JSON.stringify(batch)}`;
     return out;
   }
 
-  // 純唱歌片段專用：不依賴 Whisper 聽寫，直接抓 LRC 時間軸強制對齊影片區間並翻譯
+  // AI 親耳聽歌＋官方歌詞多模態強制對齊
   fetchLyricsBtn.onclick = async () => {
     if (!getKeys(geminiKeyInput).length) {
       return alert('請先在上方貼上 Gemini Key！');
     }
     const file = videoFileInput.files?.[0];
     if (!file) return alert('請先選擇影片檔案！');
-    const songQuery = songQueryInput.value.trim();
-    if (!songQuery) return alert('請輸入歌名或歌手名稱（例如：鄭恩地 希望天空 或 11:11 太妍）！');
+    const songTitle = songTitleInput.value.trim();
+    const songArtist = songArtistInput.value.trim();
+    if (!songTitle) return alert('請輸入「歌名」（例如：사랑아 或 愛情啊）！');
 
     const totalDuration = videoPlayer.duration || 9999;
     const { startSec, endSec } = getSelectedTimeRange(totalDuration);
@@ -1302,69 +1314,82 @@ ${hint}${JSON.stringify(batch)}`;
     cancelBtn.style.display = 'inline-block';
 
     try {
-      const webLyrics = await fetchOfficialLyricsFromWeb(songQuery);
+      const webLyrics = await fetchOfficialLyricsFromWeb(songTitle, songArtist);
       if (abortFlag) return;
 
-      let vocalAnchors = [];
-      if (getKeys(groqKeyInput).length) {
-        const audioData = await extractMono16kWavRange(file, startSec, endSec);
-        if (audioData && audioData.blob.size <= 24.5 * 1024 * 1024) {
-          vocalAnchors = await transcribeAudioWithTimestamps(audioData, true);
-        }
+      // 提取 8kHz 單聲道 WAV（1 分鐘約 0.96 MB，3.5 分鐘僅 3.3 MB，可直接讓 Gemini 親耳聽整首歌）
+      setStatus(`正在準備「${webLyrics.trackName}」音訊供 AI 親耳聆聽對齊（${formatMinSec(startSec)}～${formatMinSec(endSec)}）...`, 35);
+      const audioData = await extractMonoWavRange(file, startSec, endSec, 8000);
+      if (abortFlag) return;
+
+      if (!audioData || !audioData.blob) {
+        throw new Error('無法提取該時段音軌，請確認影片是否包含音訊。');
       }
+      if (audioData.blob.size > 18 * 1024 * 1024) {
+        throw new Error('選取唱歌片段超過 18 分鐘，請用上方時間區間分段處理。');
+      }
+
+      const audioBase64 = await blobToBase64(audioData.blob);
       if (abortFlag) return;
 
-      setStatus(`正在將「${webLyrics ? webLyrics.trackName : songQuery}」歌詞對齊至 ${formatMinSec(startSec)}～${formatMinSec(endSec)} 並翻譯...`, 65);
+      setStatus(`🎧 Gemini 正在親耳聆聽「${webLyrics.trackName}」歌聲並逐句標記時間軸與翻譯（約需 10～20 秒）...`, 65);
 
-      const lrcParsed = webLyrics ? parseLrcLines(webLyrics.syncedLyrics) : [];
-      const lyricsReference = webLyrics
-        ? `【網路官方歌詞來源】：${webLyrics.trackName} - ${webLyrics.artistName}\n` +
+      const lrcParsed = parseLrcLines(webLyrics.syncedLyrics);
+      const lyricsReference = (lrcParsed.length || webLyrics.plainLyrics)
+        ? `【官方資料庫歌詞參考】：${webLyrics.trackName}${webLyrics.artistName ? ` - ${webLyrics.artistName}` : ''}\n` +
           (lrcParsed.length
-            ? `【官方動態歌詞相對秒數 (LRC)】：\n${lrcParsed.map(l => `[+${l.sec.toFixed(1)}s] ${l.text}`).join('\n')}`
-            : `【官方純文字歌詞】：\n${webLyrics.plainLyrics}`)
-        : `【指定歌曲】：${songQuery}（歌詞庫無相符條目，請依據你的歌曲知識庫完整寫出該首歌曲的正確官方原文歌詞）`;
+            ? lrcParsed.map(l => `[官方相對秒數 +${l.sec.toFixed(1)}s] ${l.text}`).join('\n')
+            : webLyrics.plainLyrics)
+        : `【指定歌曲】：${webLyrics.trackName}${webLyrics.artistName ? `（演唱：${webLyrics.artistName}）` : ''}\n（資料庫未收錄純文字，請邊聽音檔邊依據該首歌曲的官方正確韓文/原文歌詞逐句聽寫）`;
 
-      const anchorsInfo = vocalAnchors.length
-        ? `【現場音軌偵測到的歌聲時間點】：${JSON.stringify(vocalAnchors.map(v => ({ start: Number(v.start.toFixed(2)), end: Number(v.end.toFixed(2)), heard: v.orig })))}`
-        : `【現場音軌狀態】：背景伴奏與歡呼聲較大，請直接根據「官方動態歌詞相對秒數 (LRC)」的句間間隔，將歌詞起始點對齊影片第 ${startSec.toFixed(1)} 秒（若前奏約 10～15 秒，可依歌曲節奏微調），並鋪滿至第 ${endSec.toFixed(1)} 秒。`;
-
-      const alignPrompt = `你是一位專業演唱會字幕組時間軸與歌詞翻譯師。
-任務：為這段純唱歌影片區間（影片絕對時間：${startSec.toFixed(2)}s ～ ${endSec.toFixed(2)}s，總長 ${clipLen.toFixed(1)} 秒）產生雙語歌詞字幕。
+      const listenPrompt = `你是一位頂尖演唱會字幕組時間軸師與歌詞翻譯師。
+我已經把這段演唱音訊（音檔第 0.0 秒對應影片絕對時間 ${startSec.toFixed(2)} 秒，總長 ${clipLen.toFixed(1)} 秒）直接附在訊息中給你親耳聆聽。
 
 ${lyricsReference}
 
-${anchorsInfo}
+【核心任務與嚴格規則】：
+1. **親耳聽音檔對齊每一句起訖秒數（rel_start / rel_end 為音檔內的相對秒數，從 0.0 到 ${clipLen.toFixed(1)}）**：
+   - 仔細聽音檔中歌手**實際開口唱出每個字**的瞬間作為 \`rel_start\`，唱完該句尾音或換氣處作為 \`rel_end\`。
+   - **前奏、間奏（只有純音樂沒有人聲唱歌詞的段落）以及唱完後的掌聲謝幕，絕對不要硬塞歌詞**，中間自然留白！
+   - 嚴禁漏掉中間任何一段有唱出來的歌詞（包含主歌、副歌、橋段、重複副歌都要完整標出）。
+2. **歌詞文字以官方正確原文為準**：
+   - \`orig\` 填入官方正確的韓文（或原文）歌詞，修正聽寫錯字，並把過長的句子依換氣節奏拆成適合字幕閱讀的單句。
+   - \`zh\` 填入自然優美、符合歌曲意境的台灣「繁體中文」翻譯。
+3. 嚴格回傳 JSON 陣列（不可回傳空陣列）：
+[{"rel_start": 音檔內起始秒數, "rel_end": 音檔內結束秒數, "orig": "官方原文歌詞", "zh": "繁體中文翻譯"}]`;
 
-【嚴格輸出規則】：
-1. **必須輸出完整歌詞字幕**：絕對不可回傳空陣列 []。
-2. **時間軸換算**：如果上方有「官方動態歌詞相對秒數 (+Xs)」，請計算合理的時間偏移量，讓唱出的歌詞精準落在影片 ${startSec.toFixed(2)}s 到 ${endSec.toFixed(2)}s 之間（例如：若影片一開頭就是第一句歌詞，就把第一句的相對秒數對齊到 ${startSec.toFixed(2)}s；若只有唱副歌片段，請擷取對應段落並對齊到 ${startSec.toFixed(2)}s～${endSec.toFixed(2)}s）。
-3. **以官方正確原文為準**："orig" 放官方韓文/原文歌詞，"zh" 放優美自然的台灣繁體中文翻譯。
-4. 嚴格回傳 JSON 陣列：[{"start": 浮點數秒, "end": 浮點數秒, "orig": "官方原文歌詞", "zh": "繁體中文翻譯"}]。`;
+      const alignedLyrics = await callGeminiParts([
+        { text: listenPrompt },
+        { inlineData: { mimeType: 'audio/wav', data: audioBase64 } }
+      ], 45000);
 
-      const alignedLyrics = await callGeminiJson(alignPrompt, 28000);
       if (abortFlag) return;
       if (!Array.isArray(alignedLyrics) || !alignedLyrics.length) {
-        throw new Error('Gemini 未回傳歌詞資料，請確認 API Key 額度或換一組 Key 再試。');
+        throw new Error('AI 聽歌對齊未回傳結果，請確認 Gemini Key 額度或稍後再試。');
       }
 
       const newLyricItems = alignedLyrics
-        .map(item => ({
-          start: Math.max(startSec, Number(item.start) || startSec),
-          end: Math.min(endSec, Math.max((Number(item.start) || startSec) + 0.8, Number(item.end) || (startSec + 3))),
-          orig: (item.orig || '').trim(),
-          zh: (item.zh || '').trim(),
-          type: 'lyric'
-        }))
-        .filter(item => item.orig && item.zh);
+        .map(item => {
+          const rs = Math.max(0, Number(item.rel_start) || 0);
+          const re = Math.min(clipLen, Math.max(rs + 0.6, Number(item.rel_end) || (rs + 2.5)));
+          return {
+            start: startSec + rs,
+            end: startSec + re,
+            orig: (item.orig || '').trim(),
+            zh: (item.zh || '').trim(),
+            type: 'lyric'
+          };
+        })
+        .filter(item => item.orig && item.zh && item.start < endSec);
 
       mergeOrReplaceSubtitles(newLyricItems, startSec, endSec);
 
       isProgrammaticSeek = true;
-      await seekVideoSafe(videoPlayer, startSec);
+      await seekVideoSafe(videoPlayer, newLyricItems[0] ? newLyricItems[0].start : startSec);
       updateLiveOverlay();
       syncNativeVttTrack();
       renderSubtitleEditor();
-      setStatus(`🎵 完成！已為 ${formatMinSec(startSec)}～${formatMinSec(endSec)} 產生 ${newLyricItems.length} 句「${webLyrics ? webLyrics.trackName : songQuery}」雙語歌詞（若整體微差半秒，可用預覽列「歌詞提前/延後 0.5s」微調）！`, 100);
+      setStatus(`🎵 完成！AI 已親耳聽完「${webLyrics.trackName}」並對齊 ${newLyricItems.length} 句雙語歌詞（自動跳過前奏與間奏）！`, 100);
     } catch (err) {
       if (!abortFlag) setStatus(`❌ 歌詞對齊失敗：${err.message}`);
     } finally {
@@ -1681,12 +1706,12 @@ ${hint}`;
     cancelBtn.style.display = 'inline-block';
 
     try {
-      const audioData = await extractMono16kWavRange(file, startSec, endSec);
+      const audioData = await extractMonoWavRange(file, startSec, endSec, 16000);
       if (audioData && audioData.blob.size > 24.5 * 1024 * 1024) {
         throw new Error('選取區間的音軌超過 24.5 MB（約 13 分鐘），請縮短「起始～結束」時間區間再分批執行。');
       }
 
-      const audioSegments = await transcribeAudioWithTimestamps(audioData, false);
+      const audioSegments = await transcribeAudioWithTimestamps(audioData);
       await translateAudioSegments(audioSegments);
       const ocrSegments = await extractAndTranslateOcrSubtitles(audioSegments, startSec, endSec);
 

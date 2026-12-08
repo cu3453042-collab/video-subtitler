@@ -71,12 +71,14 @@
     .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #f59e0b, #10b981); transition: width 0.2s; }
     .preview-box { display: none; flex-direction: column; gap: 10px; align-items: center; }
 
-    /* 即時雙軌字幕預覽舞台（支援容器級全螢幕） */
+    /* 即時雙軌字幕預覽舞台（支援容器級全螢幕與直接上下拖曳定位） */
     .video-stage { position: relative; width: 100%; max-width: 720px; background: #000; border-radius: 10px; overflow: hidden; border: 1px solid #334155; }
     .video-stage video { width: 100%; max-height: 400px; display: block; }
-    .overlay-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 16px 42px 16px; text-align: center; z-index: 10; }
-    .ov-box { display: flex; flex-direction: column; gap: 3px; align-items: center; }
-    .ov-text { display: inline-block; padding: 3px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); text-shadow: 0 1px 3px #000, 0 0 6px #000; line-height: 1.38; max-width: 92%; word-break: break-word; }
+    .overlay-layer { position: absolute; inset: 0; pointer-events: none; text-align: center; z-index: 10; }
+    .ov-box { position: absolute; left: 50%; transform: translateX(-50%); width: 92%; display: flex; flex-direction: column; gap: 3px; align-items: center; pointer-events: auto; cursor: ns-resize; touch-action: none; user-select: none; }
+    #ovTopBox { top: 4%; }
+    #ovBottomBox { bottom: 10%; }
+    .ov-text { display: inline-block; padding: 3px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); text-shadow: 0 1px 3px #000, 0 0 6px #000; line-height: 1.38; max-width: 100%; word-break: break-word; }
     .ov-zh { font-size: 18px; font-weight: 700; color: var(--zh-color); font-family: var(--zh-font); }
     .ov-orig { font-size: 14px; font-weight: 600; color: var(--kr-color); font-family: var(--kr-font); }
     .ov-ocr-zh { font-size: 17px; font-weight: 700; color: var(--zh-color); font-family: var(--zh-font); }
@@ -84,7 +86,6 @@
     /* 全螢幕模式下的樣式與自動放大字體 */
     .video-stage:fullscreen { width: 100vw; height: 100vh; max-width: none; border-radius: 0; border: none; display: flex; align-items: center; justify-content: center; background: #000; }
     .video-stage:fullscreen video { width: 100%; height: 100%; max-height: none; object-fit: contain; }
-    .video-stage:fullscreen .overlay-layer { padding: 32px 48px 72px 48px; }
     .video-stage:fullscreen .ov-zh { font-size: clamp(25px, 3.3vw, 44px); padding: 4px 16px; }
     .video-stage:fullscreen .ov-orig { font-size: clamp(19px, 2.3vw, 31px); padding: 3px 14px; }
     .video-stage:fullscreen .ov-ocr-zh { font-size: clamp(23px, 2.9vw, 40px); padding: 4px 16px; }
@@ -93,11 +94,13 @@
     .fs-exit-btn { display: none; position: absolute; top: 16px; right: 16px; z-index: 20; background: rgba(15, 23, 42, 0.75); color: #fff; border: 1px solid #475569; padding: 8px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; }
     .video-stage:fullscreen .fs-exit-btn { display: block; }
 
-    /* 字體與顏色設定網格 */
+    /* 字體、顏色與垂直位置設定網格 */
     .style-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
     .style-cell { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; }
     .style-cell label { white-space: nowrap; font-weight: 600; }
     .style-cell select { min-width: 0; flex: 1; padding: 6px 8px; font-size: 12px; }
+    .style-cell input[type="range"] { flex: 1; min-width: 70px; accent-color: var(--accent); cursor: pointer; }
+    .pos-val { font-family: monospace; font-size: 11px; color: var(--accent); min-width: 32px; text-align: right; }
     .color-picker-wrap { display: flex; align-items: center; gap: 4px; }
     input[type="color"] { width: 32px; height: 28px; padding: 0; border: 1px solid #475569; border-radius: 6px; background: transparent; cursor: pointer; }
     .swatch-btn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #94a3b8; padding: 0; cursor: pointer; flex-shrink: 0; }
@@ -153,7 +156,7 @@
 </div>
 
 <div id="statusBox">
-  <div id="statusText">請貼上金鑰並選擇影片（支援中／韓文獨立選字體、自選雙語字色與載入本機字型檔）。</div>
+  <div id="statusText">請貼上金鑰並選擇影片（支援滑桿微調或直接上下拖曳字幕位置，預覽與燒錄影片完全同步）。</div>
   <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
 </div>
 
@@ -161,8 +164,8 @@
   <div class="video-stage" id="videoStage">
     <video id="videoPlayer" controls playsinline></video>
     <div class="overlay-layer" id="overlayLayer">
-      <div class="ov-box" id="ovTopBox"></div>
-      <div class="ov-box" id="ovBottomBox"></div>
+      <div class="ov-box" id="ovTopBox" title="按住上下拖曳調整花字位置"></div>
+      <div class="ov-box" id="ovBottomBox" title="按住上下拖曳調整人聲字幕位置"></div>
     </div>
     <button class="fs-exit-btn" id="fsExitBtn">✕ 退出全螢幕</button>
   </div>
@@ -170,7 +173,8 @@
 
   <div class="row" style="width:100%; justify-content:space-between;">
     <button id="fullscreenBtn" class="btn-fs">⛶ 全螢幕雙語預覽</button>
-    <div style="display:flex; gap:6px; align-items:center;">
+    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <button type="button" id="resetPosBtn" class="btn-mini">↺ 重置字幕位置</button>
       <input type="file" id="customFontFile" accept=".ttf,.otf,.woff,.woff2" style="display:none;">
       <button type="button" id="uploadFontBtn" class="btn-mini">📂 載入本機字型檔 (.ttf/.otf)</button>
     </div>
@@ -225,6 +229,18 @@
     </div>
 
     <div class="style-cell">
+      <label>人聲距底：</label>
+      <input type="range" id="bottomPosRange" min="2" max="85" step="1" value="10">
+      <span class="pos-val" id="bottomPosVal">10%</span>
+    </div>
+
+    <div class="style-cell">
+      <label>花字距頂：</label>
+      <input type="range" id="topPosRange" min="2" max="85" step="1" value="4">
+      <span class="pos-val" id="topPosVal">4%</span>
+    </div>
+
+    <div class="style-cell">
       <label>排列順序：</label>
       <select id="subOrder">
         <option value="zh_top">中文在上 ＋ 韓文在下</option>
@@ -251,7 +267,7 @@
 
 <div class="panel" id="editorPanel" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-    <span style="font-size:13px; color:var(--sub);">✏️ <b>雙軌校對區</b>（藍框＝人聲雙語放下方；橘框＝畫面花字純中文放上方）：</span>
+    <span style="font-size:13px; color:var(--sub);">✏️ <b>雙軌校對區</b>（藍框＝人聲雙語；橘框＝畫面花字純中文｜可直接在上方影片畫面拖曳上下位置）：</span>
     <button id="cleanHallucinationBtn" class="btn-clean">🧹 一鍵清除重複幻覺句</button>
   </div>
   <div id="subList"></div>
@@ -275,6 +291,7 @@
   const videoPlayer = document.getElementById('videoPlayer');
   const fullscreenBtn = document.getElementById('fullscreenBtn');
   const fsExitBtn = document.getElementById('fsExitBtn');
+  const resetPosBtn = document.getElementById('resetPosBtn');
   const ovTopBox = document.getElementById('ovTopBox');
   const ovBottomBox = document.getElementById('ovBottomBox');
   const renderCanvas = document.getElementById('renderCanvas');
@@ -282,6 +299,10 @@
   const krFontSelect = document.getElementById('krFont');
   const zhColorInput = document.getElementById('zhColor');
   const krColorInput = document.getElementById('krColor');
+  const bottomPosRange = document.getElementById('bottomPosRange');
+  const bottomPosVal = document.getElementById('bottomPosVal');
+  const topPosRange = document.getElementById('topPosRange');
+  const topPosVal = document.getElementById('topPosVal');
   const uploadFontBtn = document.getElementById('uploadFontBtn');
   const customFontFile = document.getElementById('customFontFile');
   const subOrderSelect = document.getElementById('subOrder');
@@ -316,6 +337,84 @@
   if (savedZhColor) zhColorInput.value = savedZhColor;
   const savedKrColor = localStorage.getItem('sub_kr_color_v1');
   if (savedKrColor) krColorInput.value = savedKrColor;
+
+  const savedBottomPos = localStorage.getItem('sub_bottom_pos_v1');
+  if (savedBottomPos !== null) bottomPosRange.value = savedBottomPos;
+  const savedTopPos = localStorage.getItem('sub_top_pos_v1');
+  if (savedTopPos !== null) topPosRange.value = savedTopPos;
+
+  function applySubtitlePositions() {
+    const bPct = Math.max(2, Math.min(85, Number(bottomPosRange.value) || 10));
+    const tPct = Math.max(2, Math.min(85, Number(topPosRange.value) || 4));
+    bottomPosRange.value = bPct;
+    topPosRange.value = tPct;
+    bottomPosVal.textContent = `${bPct}%`;
+    topPosVal.textContent = `${tPct}%`;
+
+    ovBottomBox.style.bottom = `${bPct}%`;
+    ovTopBox.style.top = `${tPct}%`;
+
+    localStorage.setItem('sub_bottom_pos_v1', String(bPct));
+    localStorage.setItem('sub_top_pos_v1', String(tPct));
+  }
+
+  bottomPosRange.addEventListener('input', () => {
+    applySubtitlePositions();
+    syncNativeVttTrack();
+  });
+  topPosRange.addEventListener('input', () => {
+    applySubtitlePositions();
+    syncNativeVttTrack();
+  });
+
+  resetPosBtn.onclick = () => {
+    bottomPosRange.value = 10;
+    topPosRange.value = 4;
+    applySubtitlePositions();
+    syncNativeVttTrack();
+    setStatus('↺ 已將人聲字幕（距底 10%）與畫面花字（距頂 4%）恢復為預設位置。');
+  };
+
+  // 支援在預覽畫面直接按住字幕上下拖曳調整位置
+  function bindVerticalDrag(boxEl, isBottomAnchor) {
+    let dragging = false;
+    let startY = 0;
+    let startPct = 0;
+
+    boxEl.addEventListener('pointerdown', e => {
+      dragging = true;
+      startY = e.clientY;
+      startPct = Number(isBottomAnchor ? bottomPosRange.value : topPosRange.value);
+      boxEl.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+    });
+
+    boxEl.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const stageRect = videoStage.getBoundingClientRect();
+      if (!stageRect.height) return;
+      const deltaY = e.clientY - startY;
+      const deltaPct = (deltaY / stageRect.height) * 100;
+      const nextPct = Math.round(isBottomAnchor ? (startPct - deltaPct) : (startPct + deltaPct));
+      const clamped = Math.max(2, Math.min(85, nextPct));
+      if (isBottomAnchor) bottomPosRange.value = clamped;
+      else topPosRange.value = clamped;
+      applySubtitlePositions();
+    });
+
+    const endDrag = e => {
+      if (!dragging) return;
+      dragging = false;
+      try { boxEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      syncNativeVttTrack();
+    };
+    boxEl.addEventListener('pointerup', endDrag);
+    boxEl.addEventListener('pointercancel', endDrag);
+  }
+
+  bindVerticalDrag(ovBottomBox, true);
+  bindVerticalDrag(ovTopBox, false);
+  applySubtitlePositions();
 
   async function ensureFontLoaded(fontCssValue) {
     try {
@@ -359,7 +458,6 @@
     });
   });
 
-  // 支援從手機／電腦載入本機字型檔（如 HSHwalkongSerif / Griun Mongtori / Hada Batang）
   uploadFontBtn.onclick = () => customFontFile.click();
   customFontFile.addEventListener('change', async () => {
     const file = customFontFile.files?.[0];
@@ -378,7 +476,6 @@
       krFontSelect.add(optKr, 0);
       zhFontSelect.add(optZh, 0);
 
-      // 若檔名含中文字型關鍵字則自動切中文字體，否則切韓文字體
       if (/yozai|chenyu|悠哉|辰宇|黑體|宋體|楷體/i.test(rawName)) {
         zhFontSelect.value = cssVal;
       } else {
@@ -422,15 +519,17 @@
     if (!subtitles.length) return;
 
     const order = subOrderSelect.value;
+    const topLinePct = Math.max(2, Math.min(85, Number(topPosRange.value) || 4));
+    const bottomLinePct = Math.max(10, Math.min(96, 100 - (Number(bottomPosRange.value) || 10)));
     const formatVttTime = sec => formatSrtTime(sec).replace(',', '.');
     const cues = subtitles.map(s => {
       if (s.type === 'ocr') {
-        return `${formatVttTime(s.start)} --> ${formatVttTime(s.end)} line:6%\n${s.zh}`;
+        return `${formatVttTime(s.start)} --> ${formatVttTime(s.end)} line:${topLinePct}%\n${s.zh}`;
       }
       let content = s.zh;
       if (order === 'zh_top') content = `${s.zh}\n${s.orig}`;
       else if (order === 'orig_top') content = `${s.orig}\n${s.zh}`;
-      return `${formatVttTime(s.start)} --> ${formatVttTime(s.end)}\n${content}`;
+      return `${formatVttTime(s.start)} --> ${formatVttTime(s.end)} line:${bottomLinePct}%\n${content}`;
     }).join('\n\n');
 
     const vttBlob = new Blob(['WEBVTT\n\n' + cues], { type: 'text/vtt;charset=utf-8' });
@@ -923,7 +1022,7 @@ ${hint}`;
       item.innerHTML = isOcr
         ? `
           <div class="sub-time">
-            <span>#${idx + 1} 【畫面花字・置頂純中文】 ${formatSrtTime(sub.start)} → ${formatSrtTime(sub.end)}</span>
+            <span>#${idx + 1} 【畫面花字・純中文】 ${formatSrtTime(sub.start)} → ${formatSrtTime(sub.end)}</span>
             <div>
               <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${sub.start})">▶ 預覽</span>
               <span style="cursor:pointer;color:#f59e0b;margin-right:10px;" onclick="deleteSameOcr(${idx})">🗑️ 刪全片相同花字</span>
@@ -935,7 +1034,7 @@ ${hint}`;
         `
         : `
           <div class="sub-time">
-            <span>#${idx + 1} 【人聲對話・置底雙語】 ${formatSrtTime(sub.start)} → ${formatSrtTime(sub.end)}</span>
+            <span>#${idx + 1} 【人聲對話・雙語】 ${formatSrtTime(sub.start)} → ${formatSrtTime(sub.end)}</span>
             <div>
               <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${sub.start})">▶ 預覽此句</span>
               <span style="cursor:pointer;color:#ef4444;" onclick="deleteSub(${idx})">✕ 刪除</span>
@@ -1024,7 +1123,7 @@ ${hint}`;
       updateLiveOverlay();
       syncNativeVttTrack();
       renderSubtitleEditor();
-      setStatus(`✅ 完成！共辨識 ${audioSegments.length} 句人聲雙語 ＋ ${ocrSegments.length} 句畫面花字（已自動排除常駐角標）。`, 100);
+      setStatus(`✅ 完成！共辨識 ${audioSegments.length} 句人聲雙語 ＋ ${ocrSegments.length} 句畫面花字（可拉動滑桿或直接拖曳字幕調整高度）。`, 100);
     } catch (err) {
       if (!abortFlag) setStatus(`❌ 發生錯誤：${err.message}`);
     } finally {
@@ -1104,6 +1203,8 @@ ${hint}`;
       const chosenKrFont = krFontSelect.value;
       const chosenZhColor = zhColorInput.value;
       const chosenKrColor = krColorInput.value;
+      const bottomPct = (Math.max(2, Math.min(85, Number(bottomPosRange.value) || 10))) / 100;
+      const topPct = (Math.max(2, Math.min(85, Number(topPosRange.value) || 4))) / 100;
 
       await Promise.all([ensureFontLoaded(chosenZhFont), ensureFontLoaded(chosenKrFont)]);
       if (document.fonts && document.fonts.ready) {
@@ -1149,7 +1250,7 @@ ${hint}`;
         const activeAudio = subtitles.find(s => s.type !== 'ocr' && t >= s.start && t <= s.end);
         if (activeAudio) {
           ctx.textBaseline = 'bottom';
-          let cursorY = h - Math.round(h * 0.045);
+          let cursorY = h * (1 - bottomPct);
           if (order === 'zh_only') {
             ctx.font = `bold ${zhFontSize}px ${chosenZhFont}`;
             drawWrappedText(ctx, activeAudio.zh, w / 2, cursorY, maxW, zhFontSize * 1.28, chosenZhColor, false, isThinZh);
@@ -1171,7 +1272,7 @@ ${hint}`;
         const activeOcr = subtitles.find(s => s.type === 'ocr' && t >= s.start && t <= s.end);
         if (activeOcr) {
           ctx.textBaseline = 'top';
-          const topY = Math.round(h * 0.04);
+          const topY = h * topPct;
           ctx.font = `bold ${zhFontSize}px ${chosenZhFont}`;
           drawWrappedText(ctx, activeOcr.zh, w / 2, topY, maxW, zhFontSize * 1.28, chosenZhColor, true, isThinZh);
         }

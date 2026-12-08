@@ -4,8 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI 語音雙語＋畫面花字純中文 字幕器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Klee+One:wght@600&family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@600;700&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@chinese-fonts/yozai@3.0.0/dist/Yozai-Regular/result.css" rel="stylesheet">
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --sub: #94a3b8; --accent: #38bdf8; --gemini: #a855f7; --ocr: #f59e0b; --success: #10b981; --danger: #ef4444; }
+    @font-face {
+      font-family: "ChenYuluoyan";
+      src: url("https://cdn.jsdelivr.net/npm/@fontpkg/chenyuluoyan@latest/ChenYuluoyan-Thin.ttf") format("truetype");
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --sub: #94a3b8;
+      --accent: #38bdf8;
+      --gemini: #a855f7;
+      --ocr: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --sub-font: "Yozai", "Noto Sans TC", sans-serif;
+    }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; max-width: 900px; margin-inline: auto; }
     h1 { font-size: 20px; margin: 0 0 12px 0; }
@@ -34,18 +58,18 @@
     .video-stage video { width: 100%; max-height: 400px; display: block; }
     .overlay-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 16px 42px 16px; text-align: center; z-index: 10; }
     .ov-box { display: flex; flex-direction: column; gap: 3px; align-items: center; }
-    .ov-text { display: inline-block; padding: 3px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); text-shadow: 0 1px 3px #000, 0 0 6px #000; line-height: 1.35; max-width: 92%; word-break: break-word; }
-    .ov-zh { font-size: 17px; font-weight: 700; color: #fff; }
-    .ov-orig { font-size: 13px; font-weight: 600; color: #fde047; }
-    .ov-ocr-zh { font-size: 16px; font-weight: 700; color: #fef08a; }
+    .ov-text { display: inline-block; padding: 3px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); text-shadow: 0 1px 3px #000, 0 0 6px #000; line-height: 1.38; max-width: 92%; word-break: break-word; font-family: var(--sub-font); }
+    .ov-zh { font-size: 18px; font-weight: 700; color: #fff; }
+    .ov-orig { font-size: 14px; font-weight: 600; color: #fde047; }
+    .ov-ocr-zh { font-size: 17px; font-weight: 700; color: #fef08a; }
 
     /* 全螢幕模式下的樣式與自動放大字體 */
     .video-stage:fullscreen { width: 100vw; height: 100vh; max-width: none; border-radius: 0; border: none; display: flex; align-items: center; justify-content: center; background: #000; }
     .video-stage:fullscreen video { width: 100%; height: 100%; max-height: none; object-fit: contain; }
     .video-stage:fullscreen .overlay-layer { padding: 32px 48px 72px 48px; }
-    .video-stage:fullscreen .ov-zh { font-size: clamp(24px, 3.2vw, 42px); padding: 4px 16px; }
-    .video-stage:fullscreen .ov-orig { font-size: clamp(18px, 2.2vw, 30px); padding: 3px 14px; }
-    .video-stage:fullscreen .ov-ocr-zh { font-size: clamp(22px, 2.8vw, 38px); padding: 4px 16px; }
+    .video-stage:fullscreen .ov-zh { font-size: clamp(25px, 3.3vw, 44px); padding: 4px 16px; }
+    .video-stage:fullscreen .ov-orig { font-size: clamp(19px, 2.3vw, 31px); padding: 3px 14px; }
+    .video-stage:fullscreen .ov-ocr-zh { font-size: clamp(23px, 2.9vw, 40px); padding: 4px 16px; }
 
     /* 全螢幕右上角懸浮退出按鈕 */
     .fs-exit-btn { display: none; position: absolute; top: 16px; right: 16px; z-index: 20; background: rgba(15, 23, 42, 0.75); color: #fff; border: 1px solid #475569; padding: 8px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; }
@@ -57,11 +81,11 @@
     .sub-item:not(.is-ocr) { border-left: 4px solid var(--accent); }
     .sub-time { font-size: 12px; color: var(--accent); font-family: monospace; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
     .sub-item.is-ocr .sub-time { color: var(--ocr); }
-    .sub-item input { width: 100%; min-width: 0; padding: 6px 8px; font-size: 14px; }
-    .sub-item input.zh-input { font-weight: 600; color: #fff; border-color: #475569; }
-    .sub-item input.orig-input { color: var(--sub); font-size: 13px; border-color: #334155; }
+    .sub-item input { width: 100%; min-width: 0; padding: 6px 8px; font-size: 15px; }
+    .sub-item input.zh-input { font-weight: 600; color: #fff; border-color: #475569; font-family: var(--sub-font); }
+    .sub-item input.orig-input { color: var(--sub); font-size: 14px; border-color: #334155; font-family: var(--sub-font); }
     .style-opts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--sub); }
-    .style-opts select { min-width: 110px; padding: 6px 8px; font-size: 12px; }
+    .style-opts select { min-width: 115px; padding: 6px 8px; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -104,7 +128,7 @@
 </div>
 
 <div id="statusBox">
-  <div id="statusText">請貼上金鑰並選擇影片（已自動遮蔽左上角常駐節目資訊並過濾無聲幻覺）。</div>
+  <div id="statusText">請貼上金鑰並選擇影片（已內建「悠哉字體」與「辰宇落雁體」，預覽與燒錄影片皆可即時套用）。</div>
   <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
 </div>
 
@@ -121,7 +145,17 @@
 
   <div class="style-opts" style="width:100%;">
     <button id="fullscreenBtn" class="btn-fs">⛶ 全螢幕雙語預覽</button>
-    <span>人聲字幕樣式：</span>
+    <span>字體：</span>
+    <select id="subFont">
+      <option value='"Yozai", "Noto Sans TC", sans-serif'>悠哉字體（手寫可愛）</option>
+      <option value='"ChenYuluoyan", "Klee One", "Noto Sans TC", sans-serif'>辰宇落雁體（手寫文青）</option>
+      <option value='"Noto Sans TC", "Microsoft JhengHei", sans-serif'>思源黑體（清晰標準）</option>
+      <option value='"Zen Maru Gothic", "Noto Sans TC", sans-serif'>圓體風格（綜藝圓潤）</option>
+      <option value='"Noto Serif TC", "PMingLiU", serif'>思源宋體（抒情明體）</option>
+      <option value='"Klee One", "DFKai-SB", cursive'>硬筆楷體（日系手寫）</option>
+      <option value='"Dela Gothic One", "Noto Sans TC", sans-serif'>特粗黑體（醒目強調）</option>
+    </select>
+    <span>樣式：</span>
     <select id="subOrder">
       <option value="zh_top">中文在上 ＋ 原文在下</option>
       <option value="orig_top">原文在上 ＋ 中文在下</option>
@@ -169,6 +203,7 @@
   const ovTopBox = document.getElementById('ovTopBox');
   const ovBottomBox = document.getElementById('ovBottomBox');
   const renderCanvas = document.getElementById('renderCanvas');
+  const subFontSelect = document.getElementById('subFont');
   const subOrderSelect = document.getElementById('subOrder');
   const subSizeSelect = document.getElementById('subSize');
   const downloadSrtBtn = document.getElementById('downloadSrtBtn');
@@ -181,6 +216,30 @@
   geminiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
   groqKeyInput.addEventListener('change', () => localStorage.setItem('groq_api_key', groqKeyInput.value.trim()));
   geminiKeyInput.addEventListener('change', () => localStorage.setItem('gemini_api_key', geminiKeyInput.value.trim()));
+
+  const savedFont = localStorage.getItem('sub_font_family_v2');
+  if (savedFont && Array.from(subFontSelect.options).some(o => o.value === savedFont)) {
+    subFontSelect.value = savedFont;
+  }
+
+  async function ensureFontLoaded(fontCssValue) {
+    try {
+      const primary = fontCssValue.split(',')[0].replace(/['"]/g, '').trim();
+      if (document.fonts && document.fonts.load) {
+        await document.fonts.load(`700 28px "${primary}"`);
+      }
+    } catch (e) {}
+  }
+
+  async function applySelectedFont() {
+    const fontVal = subFontSelect.value;
+    document.documentElement.style.setProperty('--sub-font', fontVal);
+    localStorage.setItem('sub_font_family_v2', fontVal);
+    await ensureFontLoaded(fontVal);
+    updateLiveOverlay();
+  }
+  subFontSelect.addEventListener('change', applySelectedFont);
+  applySelectedFont();
 
   let subtitles = [];
   let videoObjectUrl = null;
@@ -599,7 +658,6 @@ ${hint}${JSON.stringify(batch)}`;
         const y = row * cellH;
         gCtx.drawImage(videoPlayer, x, y, cellW, cellH);
 
-        // 物理遮蔽左上角（節目名稱/播出時間角標）與右上角（電視台台標），讓 OCR 徹底忽略
         if (maskCorners) {
           gCtx.fillStyle = '#000';
           gCtx.fillRect(x, y, Math.round(cellW * 0.38), Math.round(cellH * 0.19));
@@ -662,7 +720,6 @@ ${hint}`;
           const orig = (item.orig || '').trim();
           const zh = (item.zh || '').trim();
           if (!orig || !zh) continue;
-          // 過濾播出時間或節目固定標籤關鍵字
           if (/토요일|일요일|저녁\s*\d+시|본방사수|선공개|놀면\s*뭐하니/i.test(orig)) continue;
 
           const isDupWithAudio = audioSegments.some(a =>
@@ -692,7 +749,6 @@ ${hint}`;
       }
     }
 
-    // 統計每句花字累計出現總秒數，若超過整支影片 35% 視為常駐角標並自動剔除
     const totalDurByZh = {};
     for (const item of mergedOcr) {
       totalDurByZh[item.zh] = (totalDurByZh[item.zh] || 0) + (item.end - item.start);
@@ -853,7 +909,7 @@ ${hint}`;
     a.click();
   };
 
-  function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, fillColor, growDown = false) {
+  function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, fillColor, growDown = false, extraBold = false) {
     const chars = Array.from(text);
     const lines = [];
     let current = '';
@@ -868,11 +924,12 @@ ${hint}`;
     }
     if (current) lines.push(current);
 
+    const strokeFactor = extraBold ? 0.17 : 0.14;
     if (growDown) {
       for (let i = 0; i < lines.length; i++) {
         const drawY = y + i * lineHeight;
-        ctx.lineWidth = Math.max(3, Math.round(lineHeight * 0.14));
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+        ctx.lineWidth = Math.max(3, Math.round(lineHeight * strokeFactor));
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.94)';
         ctx.lineJoin = 'round';
         ctx.strokeText(lines[i], x, drawY);
         ctx.fillStyle = fillColor;
@@ -881,8 +938,8 @@ ${hint}`;
     } else {
       for (let i = lines.length - 1; i >= 0; i--) {
         const drawY = y - (lines.length - 1 - i) * lineHeight;
-        ctx.lineWidth = Math.max(3, Math.round(lineHeight * 0.14));
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+        ctx.lineWidth = Math.max(3, Math.round(lineHeight * strokeFactor));
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.94)';
         ctx.lineJoin = 'round';
         ctx.strokeText(lines[i], x, drawY);
         ctx.fillStyle = fillColor;
@@ -898,6 +955,12 @@ ${hint}`;
     analyzeBtn.disabled = true;
 
     try {
+      const chosenFont = subFontSelect.value;
+      await ensureFontLoaded(chosenFont);
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
       await videoPlayer.pause();
       await seekVideoSafe(videoPlayer, 0);
 
@@ -922,8 +985,10 @@ ${hint}`;
 
       const scale = Number(subSizeSelect.value);
       const order = subOrderSelect.value;
-      const zhFontSize = Math.max(20, Math.round(h * 0.044 * scale));
-      const origFontSize = Math.max(15, Math.round(h * 0.031 * scale));
+      const isThinHandwriting = chosenFont.includes('ChenYuluoyan');
+      const sizeBoost = isThinHandwriting ? 1.12 : 1.0;
+      const zhFontSize = Math.max(20, Math.round(h * 0.045 * scale * sizeBoost));
+      const origFontSize = Math.max(15, Math.round(h * 0.032 * scale * sizeBoost));
 
       let animId;
       const drawFrame = () => {
@@ -937,20 +1002,20 @@ ${hint}`;
           ctx.textBaseline = 'bottom';
           let cursorY = h - Math.round(h * 0.045);
           if (order === 'zh_only') {
-            ctx.font = `bold ${zhFontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
-            drawWrappedText(ctx, activeAudio.zh, w / 2, cursorY, maxW, zhFontSize * 1.25, '#ffffff', false);
+            ctx.font = `bold ${zhFontSize}px ${chosenFont}`;
+            drawWrappedText(ctx, activeAudio.zh, w / 2, cursorY, maxW, zhFontSize * 1.28, '#ffffff', false, isThinHandwriting);
           } else if (order === 'zh_top') {
-            ctx.font = `600 ${origFontSize}px sans-serif`;
-            const usedH = drawWrappedText(ctx, activeAudio.orig, w / 2, cursorY, maxW, origFontSize * 1.25, '#fde047', false);
+            ctx.font = `600 ${origFontSize}px ${chosenFont}`;
+            const usedH = drawWrappedText(ctx, activeAudio.orig, w / 2, cursorY, maxW, origFontSize * 1.28, '#fde047', false, isThinHandwriting);
             cursorY -= usedH + 6;
-            ctx.font = `bold ${zhFontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
-            drawWrappedText(ctx, activeAudio.zh, w / 2, cursorY, maxW, zhFontSize * 1.25, '#ffffff', false);
+            ctx.font = `bold ${zhFontSize}px ${chosenFont}`;
+            drawWrappedText(ctx, activeAudio.zh, w / 2, cursorY, maxW, zhFontSize * 1.28, '#ffffff', false, isThinHandwriting);
           } else {
-            ctx.font = `bold ${zhFontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
-            const usedH = drawWrappedText(ctx, activeAudio.zh, w / 2, cursorY, maxW, zhFontSize * 1.25, '#ffffff', false);
+            ctx.font = `bold ${zhFontSize}px ${chosenFont}`;
+            const usedH = drawWrappedText(ctx, activeAudio.zh, w / 2, cursorY, maxW, zhFontSize * 1.28, '#ffffff', false, isThinHandwriting);
             cursorY -= usedH + 6;
-            ctx.font = `600 ${origFontSize}px sans-serif`;
-            drawWrappedText(ctx, activeAudio.orig, w / 2, cursorY, maxW, origFontSize * 1.25, '#fde047', false);
+            ctx.font = `600 ${origFontSize}px ${chosenFont}`;
+            drawWrappedText(ctx, activeAudio.orig, w / 2, cursorY, maxW, origFontSize * 1.28, '#fde047', false, isThinHandwriting);
           }
         }
 
@@ -958,8 +1023,8 @@ ${hint}`;
         if (activeOcr) {
           ctx.textBaseline = 'top';
           const topY = Math.round(h * 0.04);
-          ctx.font = `bold ${zhFontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
-          drawWrappedText(ctx, activeOcr.zh, w / 2, topY, maxW, zhFontSize * 1.25, '#fef08a', true);
+          ctx.font = `bold ${zhFontSize}px ${chosenFont}`;
+          drawWrappedText(ctx, activeOcr.zh, w / 2, topY, maxW, zhFontSize * 1.28, '#fef08a', true, isThinHandwriting);
         }
 
         const pct = videoPlayer.duration ? Math.round((t / videoPlayer.duration) * 100) : 0;

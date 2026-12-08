@@ -69,7 +69,6 @@
     .btn-stop { background: var(--danger); color: #fff; display: none; }
     .btn-fs { background: #0284c7; color: #fff; padding: 7px 12px; font-size: 13px; border-radius: 8px; }
     .btn-mini { background: #334155; color: #f8fafc; padding: 6px 10px; font-size: 12px; border-radius: 7px; border: 1px solid #475569; }
-    .btn-tap { background: #831843; color: #fbcfe8; padding: 4px 8px; font-size: 11px; border-radius: 6px; border: 1px solid #be185d; cursor: pointer; }
     .btn-clean { background: #475569; color: #f8fafc; padding: 6px 10px; font-size: 12px; border-radius: 7px; }
     .btn-srt { background: #334155; color: #fff; }
     .btn-export { background: var(--success); color: #052e16; flex: 1; }
@@ -99,6 +98,11 @@
     .fs-exit-btn { display: none; position: absolute; top: 16px; right: 16px; z-index: 20; background: rgba(15, 23, 42, 0.75); color: #fff; border: 1px solid #475569; padding: 8px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; }
     .video-stage:fullscreen .fs-exit-btn { display: block; }
 
+    .audio-bar { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #0c192c; border: 1px solid #0369a1; padding: 9px 12px; border-radius: 10px; font-size: 12px; color: #bae6fd; }
+    .audio-bar label { font-weight: 700; white-space: nowrap; }
+    .audio-bar input[type="range"] { flex: 1; min-width: 140px; accent-color: #38bdf8; cursor: pointer; }
+    .audio-badge { font-family: monospace; background: #0284c7; color: #fff; padding: 2px 8px; border-radius: 99px; font-size: 11px; min-width: 44px; text-align: center; }
+
     .style-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
     .style-cell { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; }
     .style-cell label { white-space: nowrap; font-weight: 600; }
@@ -109,19 +113,2066 @@
     input[type="color"] { width: 32px; height: 28px; padding: 0; border: 1px solid #475569; border-radius: 6px; background: transparent; cursor: pointer; }
     .swatch-btn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #94a3b8; padding: 0; cursor: pointer; flex-shrink: 0; }
 
+    /* 雙模式切換列 */
+    .mode-switch-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: #0f172a; border: 1px solid #334155; padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; }
+    .mode-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .mode-tab { padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid #475569; background: #1e293b; color: #cbd5e1; cursor: pointer; }
+    .mode-tab.active-auto { background: linear-gradient(135deg, #0284c7, #7c3aed); color: #fff; border-color: #38bdf8; }
+    .mode-tab.active-manual { background: linear-gradient(135deg, #db2777, #ea580c); color: #fff; border-color: #f472b6; }
+
     #subList { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-    .sub-item { background: var(--bg); border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .sub-item { background: var(--bg); border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
     .sub-item.is-ocr { border-left: 4px solid var(--ocr); }
     .sub-item.is-lyric { border-left: 4px solid var(--lyric); }
     .sub-item:not(.is-ocr):not(.is-lyric) { border-left: 4px solid var(--accent); }
+    .sub-item.is-playing-now { border-color: #38bdf8; box-shadow: 0 0 0 1px #38bdf8; background: #0c192c; }
     .sub-time { font-size: 12px; color: var(--accent); font-family: monospace; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
     .sub-item.is-ocr .sub-time { color: var(--ocr); }
     .sub-item.is-lyric .sub-time { color: #f472b6; }
-    .sub-item input { width: 100%; min-width: 0; padding: 6px 8px; font-size: 15px; }
+    .sub-item input[type="text"] { width: 100%; min-width: 0; padding: 6px 8px; font-size: 15px; }
     .sub-item input.zh-input { font-weight: 600; color: var(--zh-color); border-color: #475569; font-family: var(--zh-font); }
     .sub-item input.orig-input { color: var(--kr-color); font-size: 14px; border-color: #334155; font-family: var(--kr-font); }
+
+    /* 人工精調打軸工具列 */
+    .manual-sync-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #1e1b2e; border: 1px solid #581c87; padding: 6px 8px; border-radius: 8px; }
+    .manual-sync-row.hidden { display: none; }
+    .btn-tap-start { background: #ec4899; color: #fff; padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+    .btn-tap-end { background: #f59e0b; color: #000; padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+    .time-edit-box { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #cbd5e1; margin-left: auto; }
+    .time-edit-box input { width: 68px !important; min-width: 68px !important; padding: 4px 6px !important; font-size: 12px !important; font-family: monospace; text-align: center; background: #0f172a; border: 1px solid #475569; color: #f8fafc; border-radius: 5px; }
   </style>
 </head>
 <body>
 
-<h1>🎬 AI 語音雙語＋畫面花字＋演唱會歌詞 字幕
+<h1>🎬 AI 語音雙語＋畫面花字＋演唱會歌詞 字幕器</h1>
+
+<div class="panel">
+  <div class="row">
+    <input type="password" id="groqKey" placeholder="Groq Key (可逗號填多把 gsk_...)">
+    <input type="password" id="geminiKey" placeholder="Gemini Key (可逗號填多把 AIza...)">
+  </div>
+  <div class="row">
+    <select id="srcLang">
+      <option value="ko">韓文影片 → 人聲雙語＋花字純中文</option>
+      <option value="">自動偵測語言 → 人聲雙語＋花字純中文</option>
+      <option value="en">英文影片 → 人聲雙語＋花字純中文</option>
+      <option value="ja">日文影片 → 人聲雙語＋花字純中文</option>
+    </select>
+    <input type="text" id="contextHint" placeholder="場景/人名提示（選填，例：鄭恩地 演唱會 Talk）">
+  </div>
+
+  <!-- 指定時間區間控制 -->
+  <div class="row">
+    <div class="box-group">
+      <div class="box-title">
+        <span>⏱️ 指定處理時間區間（選填，留空則處理整支影片；可分段執行並自動合併字幕）</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-mini" id="setStartNowBtn">📍 設當前為起點</button>
+          <button type="button" class="btn-mini" id="setEndNowBtn">🏁 設當前為終點</button>
+          <button type="button" class="btn-mini" id="clearRangeBtn">清除時段</button>
+        </div>
+      </div>
+      <div class="time-range-row">
+        <span style="font-size:12px; color:#94a3b8;">起始：</span>
+        <input type="text" id="rangeStartInput" placeholder="00:00">
+        <span style="font-size:12px; color:#94a3b8;">結束：</span>
+        <input type="text" id="rangeEndInput" placeholder="整片結尾">
+        <label style="display:flex; align-items:center; gap:5px; font-size:12px; color:#cbd5e1; margin-left:6px; cursor:pointer;">
+          <input type="checkbox" id="mergeSubChk" checked style="width:15px; height:15px; accent-color:#38bdf8;">
+          保留並合併已生成的其他時段字幕
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模式一：機器自動抓取並上歌詞 -->
+  <div class="row">
+    <div class="box-group" style="border-color:#831843; background:#190c18;">
+      <div class="box-title" style="color:#f9a8d4;">
+        <span>🎵 模式一（機器為主）：自動抓官方歌詞 ＋ AI 聽歌先上雙語初稿</span>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <input type="text" id="songTitleInput" placeholder="歌名（中/韓/英皆可，例：사랑아 或 愛情啊）">
+        <input type="text" id="songArtistInput" placeholder="歌手（中/韓/英皆可，例：더원 或 The One）">
+        <button type="button" id="fetchLyricsBtn" class="btn-lyric">🤖 機器自動聽歌上歌詞</button>
+      </div>
+      <div style="font-size:11px; color:#f472b6;">
+        💡 機器先幫你自動抓韓文官方歌詞、翻譯繁體中文並對齊初版時間軸；生成後若局部時間有落差，可切換至下方「✋ 人工精調打軸模式」邊聽邊點校正。
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <label class="chk-label">
+      <input type="checkbox" id="enableOcr" checked>
+      <span>✨ 同時掃描翻譯「畫面上的無聲花字」（置頂純中文，自動遮蔽並過濾左上/右上節目常駐角標）</span>
+    </label>
+  </div>
+  <div class="row">
+    <label class="chk-label" style="color:#bae6fd; background:#0c192c; border-color:#0369a1;">
+      <input type="checkbox" id="maskCornersChk" checked>
+      <span>🛡️ 自動遮蔽左上角節目 Logo 與播出時間角標（避免「週六晚間 6 點 30 分」這類常駐字一直顯示）</span>
+    </label>
+  </div>
+  <div class="row">
+    <input type="file" id="videoFile" accept="video/*">
+  </div>
+  <div class="row">
+    <button id="analyzeBtn" class="btn-primary">1. 辨識 Talk 語音與畫面花字</button>
+    <button id="cancelBtn" class="btn-stop">停止處理</button>
+  </div>
+</div>
+
+<div id="statusBox">
+  <div id="statusText">請貼上金鑰並選擇影片。支援「🤖 機器全自動出初稿」與「✋ 人工精調打軸」雙模式，並內建自動存檔防重整。</div>
+  <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+</div>
+
+<div class="panel preview-box" id="actionPanel">
+  <div class="video-stage" id="videoStage">
+    <video id="videoPlayer" controls playsinline></video>
+    <div class="overlay-layer" id="overlayLayer">
+      <div class="ov-box" id="ovTopBox" title="按住上下拖曳調整花字位置"></div>
+      <div class="ov-box" id="ovBottomBox" title="按住上下拖曳調整人聲/歌詞字幕位置"></div>
+    </div>
+    <button class="fs-exit-btn" id="fsExitBtn">✕ 退出全螢幕</button>
+  </div>
+  <canvas id="renderCanvas" style="display:none;"></canvas>
+
+  <div class="audio-bar">
+    <label for="cheerSuppressRange">🔇 壓制近場歡呼／尖叫聲：</label>
+    <input type="range" id="cheerSuppressRange" min="0" max="100" step="5" value="0">
+    <span class="audio-badge" id="cheerSuppressVal">0%</span>
+    <span style="font-size:11px; color:#7dd3fc;">（雙耳平衡輸出＋高頻尖叫共振削波＋動態壓縮，建議 60%～80%）</span>
+  </div>
+
+  <div class="row" style="width:100%; justify-content:space-between;">
+    <button id="fullscreenBtn" class="btn-fs">⛶ 全螢幕雙語預覽</button>
+    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <button type="button" id="shiftLyricMinusBtn" class="btn-mini" style="border-color:#831843; color:#f9a8d4;">⏪ 歌詞提前 0.5s</button>
+      <button type="button" id="shiftLyricPlusBtn" class="btn-mini" style="border-color:#831843; color:#f9a8d4;">⏩ 歌詞延後 0.5s</button>
+      <button type="button" id="resetPosBtn" class="btn-mini">↺ 重置字幕位置</button>
+      <input type="file" id="customFontFile" accept=".ttf,.otf,.woff,.woff2" style="display:none;">
+      <button type="button" id="uploadFontBtn" class="btn-mini">📂 載入本機字型檔 (.ttf/.otf)</button>
+    </div>
+  </div>
+
+  <div class="style-grid">
+    <div class="style-cell">
+      <label>中文字體：</label>
+      <select id="zhFont">
+        <option value='"Yozai", "Noto Sans TC", sans-serif'>悠哉字體（手寫可愛）</option>
+        <option value='"ChenYuluoyan", "Klee One", "Noto Sans TC", sans-serif'>辰宇落雁體（手寫文青）</option>
+        <option value='"Noto Sans TC", "Microsoft JhengHei", sans-serif'>思源黑體（清晰標準）</option>
+        <option value='"Zen Maru Gothic", "Noto Sans TC", sans-serif'>圓體風格（綜藝圓潤）</option>
+        <option value='"Noto Serif TC", "PMingLiU", serif'>思源宋體（抒情明體）</option>
+        <option value='"Klee One", "DFKai-SB", cursive'>硬筆楷體（日系手寫）</option>
+        <option value='"Dela Gothic One", "Noto Sans TC", sans-serif'>特粗黑體（醒目強調）</option>
+      </select>
+    </div>
+
+    <div class="style-cell">
+      <label>韓文字體：</label>
+      <select id="krFont">
+        <option value='"ELandNice", "Noto Sans KR", sans-serif'>이랜드나이스체（E-Land Nice）</option>
+        <option value='"Binggrae", "Noto Sans KR", sans-serif'>빙그레체（Binggrae 圓潤）</option>
+        <option value='"HSHwalkongSerif", "Gowun Batang", serif'>HSHwalkongSerif（활콩명조）</option>
+        <option value='"Griun Mongtori", "Jua", "Noto Sans KR", sans-serif'>Griun Mongtori（그리운 몽토리）</option>
+        <option value='"Hada Batang", "Hada Type", "Gowun Batang", serif'>Hada Batang + Hada Type</option>
+        <option value='"Gowun Dodum", "Noto Sans KR", sans-serif'>Gowun Dodum（韓系溫柔體）</option>
+      </select>
+    </div>
+
+    <div class="style-cell">
+      <label>中文字色：</label>
+      <div class="color-picker-wrap">
+        <input type="color" id="zhColor" value="#ffffff">
+        <button type="button" class="swatch-btn" style="background:#ffffff;" data-target="zh" data-c="#ffffff" title="純白"></button>
+        <button type="button" class="swatch-btn" style="background:#fef08a;" data-target="zh" data-c="#fef08a" title="奶油黃"></button>
+        <button type="button" class="swatch-btn" style="background:#fbcfe8;" data-target="zh" data-c="#fbcfe8" title="櫻花粉"></button>
+        <button type="button" class="swatch-btn" style="background:#bae6fd;" data-target="zh" data-c="#bae6fd" title="天空藍"></button>
+      </div>
+    </div>
+
+    <div class="style-cell">
+      <label>韓文字色：</label>
+      <div class="color-picker-wrap">
+        <input type="color" id="krColor" value="#fde047">
+        <button type="button" class="swatch-btn" style="background:#fde047;" data-target="kr" data-c="#fde047" title="亮黃"></button>
+        <button type="button" class="swatch-btn" style="background:#ffffff;" data-target="kr" data-c="#ffffff" title="純白"></button>
+        <button type="button" class="swatch-btn" style="background:#a7f3d0;" data-target="kr" data-c="#a7f3d0" title="薄荷綠"></button>
+        <button type="button" class="swatch-btn" style="background:#ddd6fe;" data-target="kr" data-c="#ddd6fe" title="薰衣草紫"></button>
+      </div>
+    </div>
+
+    <div class="style-cell">
+      <label>人聲距底：</label>
+      <input type="range" id="bottomPosRange" min="2" max="85" step="1" value="10">
+      <span class="pos-val" id="bottomPosVal">10%</span>
+    </div>
+
+    <div class="style-cell">
+      <label>花字距頂：</label>
+      <input type="range" id="topPosRange" min="2" max="85" step="1" value="4">
+      <span class="pos-val" id="topPosVal">4%</span>
+    </div>
+
+    <div class="style-cell">
+      <label>Talk 順序：</label>
+      <select id="subOrder">
+        <option value="zh_top">中文在上 ＋ 韓文在下</option>
+        <option value="orig_top">韓文在上 ＋ 中文在下</option>
+        <option value="zh_only">僅顯示繁體中文</option>
+      </select>
+    </div>
+
+    <div class="style-cell">
+      <label style="color:#f472b6;">歌詞順序：</label>
+      <select id="lyricOrder">
+        <option value="orig_top" selected>韓文在上 ＋ 中文在下</option>
+        <option value="zh_top">中文在上 ＋ 韓文在下</option>
+        <option value="zh_only">僅顯示繁體中文</option>
+      </select>
+    </div>
+
+    <div class="style-cell">
+      <label>燒錄大小：</label>
+      <select id="subSize">
+        <option value="1">標準</option>
+        <option value="1.25">偏大</option>
+        <option value="0.82">偏小</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row" style="width:100%;">
+    <button id="downloadSrtBtn" class="btn-srt">2. 下載 .SRT 字幕檔</button>
+    <button id="exportVideoBtn" class="btn-export">3. 燒錄字幕並下載影片</button>
+  </div>
+</div>
+
+<div class="panel" id="editorPanel" style="display:none;">
+  <!-- 雙模式切換列 -->
+  <div class="mode-switch-bar">
+    <div class="mode-tabs">
+      <button type="button" class="mode-tab active-auto" id="tabAutoMode">🤖 模式一：機器自動結果檢視</button>
+      <button type="button" class="mode-tab" id="tabManualMode">✋ 模式二：人工精調打軸模式（邊聽邊點秒數）</button>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button type="button" id="addManualLineBtn" class="btn-mini" style="border-color:#10b981; color:#6ee7b7;">＋ 新增一句字幕</button>
+      <button type="button" id="cleanHallucinationBtn" class="btn-clean">🧹 清除重複幻覺</button>
+      <button type="button" id="clearAllSubsBtn" class="btn-clean" style="background:#7f1d1d;">🗑️ 清空全部</button>
+    </div>
+  </div>
+
+  <div id="manualHintBanner" style="display:none; font-size:12px; color:#f9a8d4; background:#1e1b2e; border:1px solid #831843; padding:8px 12px; border-radius:8px; margin-bottom:10px; line-height:1.5;">
+    💡 <b>人工打軸操作說明</b>：按播放影片 → 聽到歌手開口唱這句時點 <b>「📍 唱到這句」</b>（自動抓當前時間並收掉上一句）→ 唱完這句或進間奏時點 <b>「🏁 這句結束」</b>，也可以直接在右側輸入框改秒數（例如 <code>01:24.5</code> 或 <code>84.5</code>）。
+  </div>
+
+  <div id="subList"></div>
+</div>
+
+<script>
+  const groqKeyInput = document.getElementById('groqKey');
+  const geminiKeyInput = document.getElementById('geminiKey');
+  const srcLangSelect = document.getElementById('srcLang');
+  const contextHintInput = document.getElementById('contextHint');
+  const rangeStartInput = document.getElementById('rangeStartInput');
+  const rangeEndInput = document.getElementById('rangeEndInput');
+  const setStartNowBtn = document.getElementById('setStartNowBtn');
+  const setEndNowBtn = document.getElementById('setEndNowBtn');
+  const clearRangeBtn = document.getElementById('clearRangeBtn');
+  const mergeSubChk = document.getElementById('mergeSubChk');
+  const songTitleInput = document.getElementById('songTitleInput');
+  const songArtistInput = document.getElementById('songArtistInput');
+  const fetchLyricsBtn = document.getElementById('fetchLyricsBtn');
+  const enableOcrChk = document.getElementById('enableOcr');
+  const maskCornersChk = document.getElementById('maskCornersChk');
+  const videoFileInput = document.getElementById('videoFile');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const statusText = document.getElementById('statusText');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  const actionPanel = document.getElementById('actionPanel');
+  const videoStage = document.getElementById('videoStage');
+  const videoPlayer = document.getElementById('videoPlayer');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const fsExitBtn = document.getElementById('fsExitBtn');
+  const shiftLyricMinusBtn = document.getElementById('shiftLyricMinusBtn');
+  const shiftLyricPlusBtn = document.getElementById('shiftLyricPlusBtn');
+  const resetPosBtn = document.getElementById('resetPosBtn');
+  const ovTopBox = document.getElementById('ovTopBox');
+  const ovBottomBox = document.getElementById('ovBottomBox');
+  const renderCanvas = document.getElementById('renderCanvas');
+  const cheerSuppressRange = document.getElementById('cheerSuppressRange');
+  const cheerSuppressVal = document.getElementById('cheerSuppressVal');
+  const zhFontSelect = document.getElementById('zhFont');
+  const krFontSelect = document.getElementById('krFont');
+  const zhColorInput = document.getElementById('zhColor');
+  const krColorInput = document.getElementById('krColor');
+  const bottomPosRange = document.getElementById('bottomPosRange');
+  const bottomPosVal = document.getElementById('bottomPosVal');
+  const topPosRange = document.getElementById('topPosRange');
+  const topPosVal = document.getElementById('topPosVal');
+  const uploadFontBtn = document.getElementById('uploadFontBtn');
+  const customFontFile = document.getElementById('customFontFile');
+  const subOrderSelect = document.getElementById('subOrder');
+  const lyricOrderSelect = document.getElementById('lyricOrder');
+  const subSizeSelect = document.getElementById('subSize');
+  const downloadSrtBtn = document.getElementById('downloadSrtBtn');
+  const exportVideoBtn = document.getElementById('exportVideoBtn');
+  const editorPanel = document.getElementById('editorPanel');
+  const tabAutoMode = document.getElementById('tabAutoMode');
+  const tabManualMode = document.getElementById('tabManualMode');
+  const manualHintBanner = document.getElementById('manualHintBanner');
+  const addManualLineBtn = document.getElementById('addManualLineBtn');
+  const subListDiv = document.getElementById('subList');
+  const cleanHallucinationBtn = document.getElementById('cleanHallucinationBtn');
+  const clearAllSubsBtn = document.getElementById('clearAllSubsBtn');
+
+  groqKeyInput.value = localStorage.getItem('groq_api_key') || '';
+  geminiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+  groqKeyInput.addEventListener('change', () => localStorage.setItem('groq_api_key', groqKeyInput.value.trim()));
+  geminiKeyInput.addEventListener('change', () => localStorage.setItem('gemini_api_key', geminiKeyInput.value.trim()));
+
+  let subtitles = [];
+  let editorMode = localStorage.getItem('sub_editor_mode_v1') || 'auto'; // 'auto' | 'manual'
+  let videoObjectUrl = null;
+  let vttObjectUrl = null;
+  let groqIdx = 0;
+  let gemIdx = 0;
+  let abortFlag = false;
+
+  // === 自動快取字幕與狀態（防止手機切視窗重整導致資料遺失） ===
+  const CACHE_SUBS_KEY = 'autosave_subtitles_v2';
+  const CACHE_META_KEY = 'autosave_meta_v2';
+
+  function saveWorkState() {
+    try {
+      localStorage.setItem(CACHE_SUBS_KEY, JSON.stringify(subtitles));
+      localStorage.setItem(CACHE_META_KEY, JSON.stringify({
+        songTitle: songTitleInput.value,
+        songArtist: songArtistInput.value,
+        contextHint: contextHintInput.value,
+        rangeStart: rangeStartInput.value,
+        rangeEnd: rangeEndInput.value
+      }));
+    } catch (e) {}
+  }
+
+  function setEditorMode(mode) {
+    editorMode = mode === 'manual' ? 'manual' : 'auto';
+    localStorage.setItem('sub_editor_mode_v1', editorMode);
+    if (editorMode === 'manual') {
+      tabAutoMode.className = 'mode-tab';
+      tabManualMode.className = 'mode-tab active-manual';
+      manualHintBanner.style.display = 'block';
+    } else {
+      tabAutoMode.className = 'mode-tab active-auto';
+      tabManualMode.className = 'mode-tab';
+      manualHintBanner.style.display = 'none';
+    }
+    document.querySelectorAll('.manual-sync-row').forEach(el => {
+      el.classList.toggle('hidden', editorMode !== 'manual');
+    });
+  }
+
+  tabAutoMode.onclick = () => setEditorMode('auto');
+  tabManualMode.onclick = () => setEditorMode('manual');
+
+  function getOrderForSegment(seg) {
+    return seg && seg.type === 'lyric' ? lyricOrderSelect.value : subOrderSelect.value;
+  }
+
+  const savedSubOrder = localStorage.getItem('sub_talk_order_v1');
+  if (savedSubOrder && Array.from(subOrderSelect.options).some(o => o.value === savedSubOrder)) {
+    subOrderSelect.value = savedSubOrder;
+  }
+  const savedLyricOrder = localStorage.getItem('sub_lyric_order_v1');
+  if (savedLyricOrder && Array.from(lyricOrderSelect.options).some(o => o.value === savedLyricOrder)) {
+    lyricOrderSelect.value = savedLyricOrder;
+  }
+
+  function parseTimeStr(str) {
+    const s = (str || '').trim();
+    if (!s) return null;
+    if (/^\d+(\.\d+)?$/.test(s)) return Math.max(0, parseFloat(s));
+    const parts = s.split(':').map(Number);
+    if (parts.some(isNaN)) return null;
+    if (parts.length === 2) return Math.max(0, parts[0] * 60 + parts[1]);
+    if (parts.length === 3) return Math.max(0, parts[0] * 3600 + parts[1] * 60 + parts[2]);
+    return null;
+  }
+
+  function formatMinSec(sec, withDecimal = false) {
+    const val = Math.max(0, Number(sec) || 0);
+    const total = Math.floor(val);
+    const m = String(Math.floor(total / 60)).padStart(2, '0');
+    const s = String(total % 60).padStart(2, '0');
+    if (!withDecimal) return `${m}:${s}`;
+    const tenth = Math.floor((val - total) * 10);
+    return `${m}:${s}.${tenth}`;
+  }
+
+  function getSelectedTimeRange(totalDuration) {
+    const startParsed = parseTimeStr(rangeStartInput.value);
+    const endParsed = parseTimeStr(rangeEndInput.value);
+    const startSec = startParsed !== null ? Math.min(totalDuration, startParsed) : 0;
+    const endSec = (endParsed !== null && endParsed > startSec) ? Math.min(totalDuration, endParsed) : totalDuration;
+    return { startSec, endSec };
+  }
+
+  setStartNowBtn.onclick = () => { rangeStartInput.value = formatMinSec(videoPlayer.currentTime); saveWorkState(); };
+  setEndNowBtn.onclick = () => { rangeEndInput.value = formatMinSec(videoPlayer.currentTime); saveWorkState(); };
+  clearRangeBtn.onclick = () => { rangeStartInput.value = ''; rangeEndInput.value = ''; saveWorkState(); };
+
+  function shiftLyricTimestamps(deltaSec) {
+    const lyricCount = subtitles.filter(s => s.type === 'lyric').length;
+    if (!lyricCount) return alert('目前還沒有歌曲歌詞字幕可微調！');
+    const maxDur = videoPlayer.duration || 99999;
+    subtitles.forEach(s => {
+      if (s.type === 'lyric') {
+        const len = Math.max(0.5, s.end - s.start);
+        s.start = Math.max(0, Math.min(maxDur - len, s.start + deltaSec));
+        s.end = Math.min(maxDur, s.start + len);
+      }
+    });
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+    setStatus(`🎵 已將全部 ${lyricCount} 句歌曲歌詞時間軸${deltaSec > 0 ? '延後' : '提前'} ${Math.abs(deltaSec)} 秒。`);
+  }
+
+  shiftLyricMinusBtn.onclick = () => shiftLyricTimestamps(-0.5);
+  shiftLyricPlusBtn.onclick = () => shiftLyricTimestamps(0.5);
+
+  // Web Audio API：雙耳安全平衡管線（絕不單耳無聲）
+  let audioCtx = null;
+  let mediaSourceNode = null;
+  let highpassNode = null;
+  let screamCut1Node = null;
+  let screamCut2Node = null;
+  let compressorNode = null;
+  let makeupGainNode = null;
+  let exportStreamDestNode = null;
+
+  function initAudioProcessingGraph() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+
+    audioCtx = new Ctx();
+    mediaSourceNode = audioCtx.createMediaElementSource(videoPlayer);
+
+    highpassNode = audioCtx.createBiquadFilter();
+    highpassNode.type = 'highpass';
+    highpassNode.frequency.value = 20;
+
+    screamCut1Node = audioCtx.createBiquadFilter();
+    screamCut1Node.type = 'peaking';
+    screamCut1Node.frequency.value = 2300;
+    screamCut1Node.Q.value = 1.6;
+    screamCut1Node.gain.value = 0;
+
+    screamCut2Node = audioCtx.createBiquadFilter();
+    screamCut2Node.type = 'peaking';
+    screamCut2Node.frequency.value = 4200;
+    screamCut2Node.Q.value = 1.5;
+    screamCut2Node.gain.value = 0;
+
+    compressorNode = audioCtx.createDynamicsCompressor();
+    compressorNode.threshold.value = 0;
+    compressorNode.knee.value = 3;
+    compressorNode.ratio.value = 1;
+    compressorNode.attack.value = 0.002;
+    compressorNode.release.value = 0.16;
+
+    makeupGainNode = audioCtx.createGain();
+    makeupGainNode.gain.value = 1.0;
+
+    exportStreamDestNode = audioCtx.createMediaStreamDestination();
+
+    mediaSourceNode.connect(highpassNode);
+    highpassNode.connect(screamCut1Node);
+    screamCut1Node.connect(screamCut2Node);
+    screamCut2Node.connect(compressorNode);
+    compressorNode.connect(makeupGainNode);
+    makeupGainNode.connect(audioCtx.destination);
+    makeupGainNode.connect(exportStreamDestNode);
+
+    applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
+  }
+
+  function applyCheerSuppression(pct) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    cheerSuppressRange.value = clamped;
+    cheerSuppressVal.textContent = `${clamped}%`;
+    localStorage.setItem('sub_cheer_suppress_v1', String(clamped));
+
+    if (!audioCtx || !compressorNode) return;
+    const now = audioCtx.currentTime;
+    const t = clamped / 100;
+
+    if (clamped === 0) {
+      highpassNode.frequency.setTargetAtTime(20, now, 0.02);
+      screamCut1Node.gain.setTargetAtTime(0, now, 0.02);
+      screamCut2Node.gain.setTargetAtTime(0, now, 0.02);
+      compressorNode.threshold.setTargetAtTime(0, now, 0.02);
+      compressorNode.ratio.setTargetAtTime(1, now, 0.02);
+      makeupGainNode.gain.setTargetAtTime(1.0, now, 0.02);
+    } else {
+      highpassNode.frequency.setTargetAtTime(90 + t * 140, now, 0.02);
+      screamCut1Node.gain.setTargetAtTime(-3 - t * 15, now, 0.02);
+      screamCut2Node.gain.setTargetAtTime(-3 - t * 13, now, 0.02);
+      compressorNode.threshold.setTargetAtTime(-14 - t * 24, now, 0.02);
+      compressorNode.ratio.setTargetAtTime(5 + t * 15, now, 0.02);
+      makeupGainNode.gain.setTargetAtTime(1.0 + t * 0.12, now, 0.02);
+    }
+  }
+
+  const savedCheerSuppress = localStorage.getItem('sub_cheer_suppress_v1');
+  if (savedCheerSuppress !== null) {
+    cheerSuppressRange.value = savedCheerSuppress;
+    cheerSuppressVal.textContent = `${savedCheerSuppress}%`;
+  }
+
+  cheerSuppressRange.addEventListener('input', () => {
+    initAudioProcessingGraph();
+    applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
+  });
+
+  videoPlayer.addEventListener('play', () => {
+    initAudioProcessingGraph();
+    applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
+  });
+
+  // 單句試聽自動暫停控制
+  let previewStopAt = null;
+  let previewWatchTimer = null;
+  let isProgrammaticSeek = false;
+
+  function clearSingleLinePreview() {
+    previewStopAt = null;
+    if (previewWatchTimer) {
+      clearInterval(previewWatchTimer);
+      previewWatchTimer = null;
+    }
+  }
+
+  const savedZhFont = localStorage.getItem('sub_zh_font_v1');
+  if (savedZhFont && Array.from(zhFontSelect.options).some(o => o.value === savedZhFont)) {
+    zhFontSelect.value = savedZhFont;
+  }
+  const savedKrFont = localStorage.getItem('sub_kr_font_v1');
+  if (savedKrFont && Array.from(krFontSelect.options).some(o => o.value === savedKrFont)) {
+    krFontSelect.value = savedKrFont;
+  }
+  const savedZhColor = localStorage.getItem('sub_zh_color_v1');
+  if (savedZhColor) zhColorInput.value = savedZhColor;
+  const savedKrColor = localStorage.getItem('sub_kr_color_v1');
+  if (savedKrColor) krColorInput.value = savedKrColor;
+
+  const savedBottomPos = localStorage.getItem('sub_bottom_pos_v1');
+  if (savedBottomPos !== null) bottomPosRange.value = savedBottomPos;
+  const savedTopPos = localStorage.getItem('sub_top_pos_v1');
+  if (savedTopPos !== null) topPosRange.value = savedTopPos;
+
+  function applySubtitlePositions() {
+    const bPct = Math.max(2, Math.min(85, Number(bottomPosRange.value) || 10));
+    const tPct = Math.max(2, Math.min(85, Number(topPosRange.value) || 4));
+    bottomPosRange.value = bPct;
+    topPosRange.value = tPct;
+    bottomPosVal.textContent = `${bPct}%`;
+    topPosVal.textContent = `${tPct}%`;
+
+    ovBottomBox.style.bottom = `${bPct}%`;
+    ovTopBox.style.top = `${tPct}%`;
+
+    localStorage.setItem('sub_bottom_pos_v1', String(bPct));
+    localStorage.setItem('sub_top_pos_v1', String(tPct));
+  }
+
+  bottomPosRange.addEventListener('input', () => {
+    applySubtitlePositions();
+    syncNativeVttTrack();
+  });
+  topPosRange.addEventListener('input', () => {
+    applySubtitlePositions();
+    syncNativeVttTrack();
+  });
+
+  resetPosBtn.onclick = () => {
+    bottomPosRange.value = 10;
+    topPosRange.value = 4;
+    applySubtitlePositions();
+    syncNativeVttTrack();
+    setStatus('↺ 已將人聲字幕（距底 10%）與畫面花字（距頂 4%）恢復為預設位置。');
+  };
+
+  function bindVerticalDrag(boxEl, isBottomAnchor) {
+    let dragging = false;
+    let startY = 0;
+    let startPct = 0;
+
+    boxEl.addEventListener('pointerdown', e => {
+      dragging = true;
+      startY = e.clientY;
+      startPct = Number(isBottomAnchor ? bottomPosRange.value : topPosRange.value);
+      boxEl.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+    });
+
+    boxEl.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const stageRect = videoStage.getBoundingClientRect();
+      if (!stageRect.height) return;
+      const deltaY = e.clientY - startY;
+      const deltaPct = (deltaY / stageRect.height) * 100;
+      const nextPct = Math.round(isBottomAnchor ? (startPct - deltaPct) : (startPct + deltaPct));
+      const clamped = Math.max(2, Math.min(85, nextPct));
+      if (isBottomAnchor) bottomPosRange.value = clamped;
+      else topPosRange.value = clamped;
+      applySubtitlePositions();
+    });
+
+    const endDrag = e => {
+      if (!dragging) return;
+      dragging = false;
+      try { boxEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      syncNativeVttTrack();
+    };
+    boxEl.addEventListener('pointerup', endDrag);
+    boxEl.addEventListener('pointercancel', endDrag);
+  }
+
+  bindVerticalDrag(ovBottomBox, true);
+  bindVerticalDrag(ovTopBox, false);
+  applySubtitlePositions();
+
+  async function ensureFontLoaded(fontCssValue) {
+    try {
+      const primary = fontCssValue.split(',')[0].replace(/['"]/g, '').trim();
+      if (document.fonts && document.fonts.load) {
+        await document.fonts.load(`700 28px "${primary}"`);
+      }
+    } catch (e) {}
+  }
+
+  async function applySubtitleStyles() {
+    const zf = zhFontSelect.value;
+    const kf = krFontSelect.value;
+    const zc = zhColorInput.value;
+    const kc = krColorInput.value;
+
+    document.documentElement.style.setProperty('--zh-font', zf);
+    document.documentElement.style.setProperty('--kr-font', kf);
+    document.documentElement.style.setProperty('--zh-color', zc);
+    document.documentElement.style.setProperty('--kr-color', kc);
+
+    localStorage.setItem('sub_zh_font_v1', zf);
+    localStorage.setItem('sub_kr_font_v1', kf);
+    localStorage.setItem('sub_zh_color_v1', zc);
+    localStorage.setItem('sub_kr_color_v1', kc);
+
+    await Promise.all([ensureFontLoaded(zf), ensureFontLoaded(kf)]);
+    updateLiveOverlay();
+  }
+
+  zhFontSelect.addEventListener('change', applySubtitleStyles);
+  krFontSelect.addEventListener('change', applySubtitleStyles);
+  zhColorInput.addEventListener('input', applySubtitleStyles);
+  krColorInput.addEventListener('input', applySubtitleStyles);
+
+  document.querySelectorAll('.swatch-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.target === 'zh') zhColorInput.value = btn.dataset.c;
+      else krColorInput.value = btn.dataset.c;
+      applySubtitleStyles();
+    });
+  });
+
+  uploadFontBtn.onclick = () => customFontFile.click();
+  customFontFile.addEventListener('change', async () => {
+    const file = customFontFile.files?.[0];
+    if (!file) return;
+    try {
+      const buf = await file.arrayBuffer();
+      const rawName = file.name.replace(/\.[^.]+$/, '');
+      const familyName = `CustomFont_${Date.now()}`;
+      const face = new FontFace(familyName, buf);
+      await face.load();
+      document.fonts.add(face);
+
+      const cssVal = `"${familyName}", "Noto Sans KR", "Noto Sans TC", sans-serif`;
+      const optKr = new Option(`✨ 自訂：${rawName}`, cssVal, true, true);
+      const optZh = new Option(`✨ 自訂：${rawName}`, cssVal, false, false);
+      krFontSelect.add(optKr, 0);
+      zhFontSelect.add(optZh, 0);
+
+      if (/yozai|chenyu|悠哉|辰宇|黑體|宋體|楷體/i.test(rawName)) {
+        zhFontSelect.value = cssVal;
+      } else {
+        krFontSelect.value = cssVal;
+      }
+      await applySubtitleStyles();
+      setStatus(`✅ 已載入本機字型「${rawName}」，預覽與燒錄影片將直接套用！`);
+    } catch (e) {
+      alert('字型檔載入失敗：' + e.message);
+    }
+  });
+
+  applySubtitleStyles();
+
+  async function toggleStageFullscreen() {
+    try {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (videoStage.requestFullscreen) await videoStage.requestFullscreen();
+        else if (videoStage.webkitRequestFullscreen) await videoStage.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      }
+    } catch (e) {
+      alert('全螢幕切換受限：' + e.message);
+    }
+  }
+
+  fullscreenBtn.onclick = toggleStageFullscreen;
+  fsExitBtn.onclick = toggleStageFullscreen;
+
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement === videoPlayer) {
+      document.exitFullscreen().then(() => videoStage.requestFullscreen()).catch(() => {});
+    }
+  });
+
+  function syncNativeVttTrack() {
+    videoPlayer.querySelectorAll('track').forEach(t => t.remove());
+    if (vttObjectUrl) URL.revokeObjectURL(vttObjectUrl);
+    if (!subtitles.length) return;
+
+    const topLinePct = Math.max(2, Math.min(85, Number(topPosRange.value) || 4));
+    const bottomLinePct = Math.max(10, Math.min(96, 100 - (Number(bottomPosRange.value) || 10)));
+    const formatVttTime = sec => formatSrtTime(sec).replace(',', '.');
+    const cues = subtitles.map(s => {
+      if (s.type === 'ocr') {
+        return `${formatVttTime(s.start)} --> ${formatVttTime(s.end)} line:${topLinePct}%\n${s.zh}`;
+      }
+      const order = getOrderForSegment(s);
+      let content = s.zh;
+      if (order === 'zh_top') content = `${s.zh}\n${s.orig}`;
+      else if (order === 'orig_top') content = `${s.orig}\n${s.zh}`;
+      return `${formatVttTime(s.start)} --> ${formatVttTime(s.end)} line:${bottomLinePct}%\n${content}`;
+    }).join('\n\n');
+
+    const vttBlob = new Blob(['WEBVTT\n\n' + cues], { type: 'text/vtt;charset=utf-8' });
+    vttObjectUrl = URL.createObjectURL(vttBlob);
+    const track = document.createElement('track');
+    track.kind = 'subtitles';
+    track.label = 'AI 字幕';
+    track.srclang = 'zh-TW';
+    track.src = vttObjectUrl;
+    track.default = true;
+    videoPlayer.appendChild(track);
+    if (videoPlayer.textTracks[0]) {
+      videoPlayer.textTracks[0].mode = 'hidden';
+    }
+  }
+
+  function getKeys(input) {
+    return input.value.split(',').map(k => k.trim()).filter(Boolean);
+  }
+
+  function setStatus(msg, pct = null) {
+    statusText.textContent = msg;
+    if (pct === null) {
+      progressWrap.style.display = 'none';
+    } else {
+      progressWrap.style.display = 'block';
+      progressBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    }
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs = 15000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timer);
+      return res;
+    } catch (e) {
+      clearTimeout(timer);
+      throw e;
+    }
+  }
+
+  function seekVideoSafe(video, targetSec) {
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        video.removeEventListener('seeked', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, 1500);
+      video.addEventListener('seeked', () => {
+        clearTimeout(timer);
+        finish();
+      }, { once: true });
+      video.currentTime = targetSec;
+    });
+  }
+
+  function updateLiveOverlay() {
+    const t = videoPlayer.currentTime;
+
+    const activeBottom = subtitles.find(s => s.type !== 'ocr' && t >= s.start && t <= s.end);
+    if (activeBottom) {
+      const order = getOrderForSegment(activeBottom);
+      if (order === 'zh_only') {
+        ovBottomBox.innerHTML = `<span class="ov-text ov-zh">${escapeHtml(activeBottom.zh)}</span>`;
+      } else if (order === 'zh_top') {
+        ovBottomBox.innerHTML = `<span class="ov-text ov-zh">${escapeHtml(activeBottom.zh)}</span><span class="ov-text ov-orig">${escapeHtml(activeBottom.orig)}</span>`;
+      } else {
+        ovBottomBox.innerHTML = `<span class="ov-text ov-orig">${escapeHtml(activeBottom.orig)}</span><span class="ov-text ov-zh">${escapeHtml(activeBottom.zh)}</span>`;
+      }
+    } else {
+      ovBottomBox.innerHTML = '';
+    }
+
+    const activeOcr = subtitles.find(s => s.type === 'ocr' && t >= s.start && t <= s.end);
+    if (activeOcr) {
+      ovTopBox.innerHTML = `<span class="ov-text ov-ocr-zh">${escapeHtml(activeOcr.zh)}</span>`;
+    } else {
+      ovTopBox.innerHTML = '';
+    }
+
+    // 播放時同步高亮當前正在唱的那一句卡片
+    if (editorPanel.style.display !== 'none') {
+      const cards = subListDiv.children;
+      for (let i = 0; i < subtitles.length; i++) {
+        const s = subtitles[i];
+        const card = cards[i];
+        if (card) {
+          const isCur = t >= s.start && t <= s.end;
+          card.classList.toggle('is-playing-now', isCur);
+        }
+      }
+    }
+  }
+
+  function checkSingleLineStop() {
+    if (previewStopAt !== null && videoPlayer.currentTime >= previewStopAt) {
+      const stopTarget = previewStopAt;
+      clearSingleLinePreview();
+      videoPlayer.pause();
+      isProgrammaticSeek = true;
+      videoPlayer.currentTime = stopTarget;
+      updateLiveOverlay();
+    }
+  }
+
+  videoPlayer.addEventListener('timeupdate', () => {
+    updateLiveOverlay();
+    checkSingleLineStop();
+  });
+
+  videoPlayer.addEventListener('seeked', () => {
+    updateLiveOverlay();
+    if (isProgrammaticSeek) {
+      isProgrammaticSeek = false;
+    } else {
+      clearSingleLinePreview();
+    }
+  });
+
+  videoPlayer.addEventListener('pause', () => {
+    if (previewStopAt !== null && videoPlayer.currentTime < previewStopAt - 0.05) {
+      clearSingleLinePreview();
+    }
+  });
+
+  subOrderSelect.addEventListener('change', () => {
+    localStorage.setItem('sub_talk_order_v1', subOrderSelect.value);
+    updateLiveOverlay();
+    syncNativeVttTrack();
+  });
+
+  lyricOrderSelect.addEventListener('change', () => {
+    localStorage.setItem('sub_lyric_order_v1', lyricOrderSelect.value);
+    updateLiveOverlay();
+    syncNativeVttTrack();
+  });
+
+  videoFileInput.addEventListener('change', () => {
+    const file = videoFileInput.files?.[0];
+    if (!file) return;
+    clearSingleLinePreview();
+    if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
+    videoObjectUrl = URL.createObjectURL(file);
+    videoPlayer.src = videoObjectUrl;
+    actionPanel.style.display = 'flex';
+
+    // 若有自動存檔還原的字幕，重選影片時自動接上
+    const savedSubs = JSON.parse(localStorage.getItem(CACHE_SUBS_KEY) || '[]');
+    if (Array.isArray(savedSubs) && savedSubs.length > 0 && subtitles.length === 0) {
+      subtitles = savedSubs;
+      renderSubtitleEditor();
+      updateLiveOverlay();
+      syncNativeVttTrack();
+      setStatus(`✅ 已重新載入影片「${file.name}」，並自動接回上次的 ${subtitles.length} 句字幕！`);
+    } else if (subtitles.length > 0) {
+      updateLiveOverlay();
+      syncNativeVttTrack();
+      setStatus(`✅ 已載入影片「${file.name}」（保留目前 ${subtitles.length} 句字幕，若要重新分析請先點「清空全部」）。`);
+    } else {
+      editorPanel.style.display = 'none';
+      ovTopBox.innerHTML = '';
+      ovBottomBox.innerHTML = '';
+      setStatus(`已載入影片：${file.name}（${(file.size / 1024 / 1024).toFixed(1)} MB），純唱歌片段請輸入歌名與歌手按「🤖 機器自動聽歌上歌詞」。`);
+    }
+  });
+
+  cancelBtn.onclick = () => {
+    abortFlag = true;
+    setStatus('⏹️ 已手動停止處理。');
+    cancelBtn.style.display = 'none';
+    analyzeBtn.disabled = false;
+    fetchLyricsBtn.disabled = false;
+  };
+
+  function encodeWavBlob(channelData, sampleRate) {
+    const wavBuffer = new ArrayBuffer(44 + channelData.length * 2);
+    const view = new DataView(wavBuffer);
+    const writeStr = (offset, s) => { for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + channelData.length * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, channelData.length * 2, true);
+
+    let offset = 44;
+    for (let i = 0; i < channelData.length; i++, offset += 2) {
+      const s = Math.max(-1, Math.min(1, channelData[i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    return new Blob([wavBuffer], { type: 'audio/wav' });
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function extractMonoWavRange(file, startSec, endSec, targetRate = 16000) {
+    setStatus(`正在提取 ${formatMinSec(startSec)} ～ ${formatMinSec(endSec)} 高清晰音軌...`, 12);
+    try {
+      const arrayBuf = await file.arrayBuffer();
+      const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const decoded = await tempCtx.decodeAudioData(arrayBuf);
+      await tempCtx.close();
+
+      const safeStart = Math.max(0, Math.min(decoded.duration, startSec));
+      const safeEnd = Math.max(safeStart, Math.min(decoded.duration, endSec));
+      const clipDuration = safeEnd - safeStart;
+      if (clipDuration < 0.2) return null;
+
+      const frameCount = Math.ceil(clipDuration * targetRate);
+      const offlineCtx = new OfflineAudioContext(1, frameCount, targetRate);
+      const src = offlineCtx.createBufferSource();
+      src.buffer = decoded;
+      src.connect(offlineCtx.destination);
+      src.start(0, safeStart, clipDuration);
+      const rendered = await offlineCtx.startRendering();
+      const channelData = rendered.getChannelData(0);
+
+      let maxAmp = 0;
+      for (let i = 0; i < channelData.length; i += 100) {
+        if (Math.abs(channelData[i]) > maxAmp) maxAmp = Math.abs(channelData[i]);
+      }
+      if (maxAmp < 0.002) return null;
+
+      return {
+        blob: encodeWavBlob(channelData, targetRate),
+        samples: channelData,
+        sampleRate: targetRate,
+        offsetSec: safeStart,
+        duration: clipDuration
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function detectVocalEnergyWindows(samples, sampleRate) {
+    const winSec = 0.25;
+    const step = Math.floor(sampleRate * winSec);
+    const energies = [];
+    for (let i = 0; i + step <= samples.length; i += step) {
+      let sum = 0;
+      for (let j = i; j < i + step; j += 2) sum += samples[j] * samples[j];
+      energies.push(Math.sqrt(sum / (step / 2)));
+    }
+    if (!energies.length) return [];
+
+    const sorted = [...energies].sort((a, b) => a - b);
+    const noiseFloor = sorted[Math.floor(sorted.length * 0.2)] || 0.01;
+    const peak = sorted[Math.floor(sorted.length * 0.92)] || 0.1;
+    const thresh = noiseFloor + (peak - noiseFloor) * 0.22;
+
+    const windows = [];
+    let curStart = null;
+    for (let idx = 0; idx < energies.length; idx++) {
+      const t = idx * winSec;
+      if (energies[idx] >= thresh) {
+        if (curStart === null) curStart = t;
+      } else if (curStart !== null) {
+        if (t - curStart >= 0.6) {
+          windows.push({ start: Number(curStart.toFixed(1)), end: Number(t.toFixed(1)) });
+        }
+        curStart = null;
+      }
+    }
+    if (curStart !== null) {
+      windows.push({ start: Number(curStart.toFixed(1)), end: Number((energies.length * winSec).toFixed(1)) });
+    }
+
+    const merged = [];
+    for (const w of windows) {
+      const prev = merged[merged.length - 1];
+      if (prev && w.start - prev.end <= 1.2) prev.end = w.end;
+      else merged.push(w);
+    }
+    return merged;
+  }
+
+  function getSegmentRms(samples, sampleRate, localStartSec, localEndSec) {
+    if (!samples) return 1;
+    const sIdx = Math.max(0, Math.floor(localStartSec * sampleRate));
+    const eIdx = Math.min(samples.length, Math.ceil(localEndSec * sampleRate));
+    if (eIdx <= sIdx) return 0;
+    let sumSq = 0;
+    let count = 0;
+    for (let i = sIdx; i < eIdx; i += 4) {
+      sumSq += samples[i] * samples[i];
+      count++;
+    }
+    return count > 0 ? Math.sqrt(sumSq / count) : 0;
+  }
+
+  function isWhisperHallucination(seg, samples, sampleRate) {
+    const text = (seg.orig || '').trim();
+    if (!text) return true;
+
+    const parts = text.split(/[.!?。！？,\s]+/).map(p => p.trim()).filter(Boolean);
+    if (parts.length >= 3 && new Set(parts).size === 1) return true;
+    if (/(.{2,15})\1{2,}/.test(text.replace(/[\s.!?。！？]/g, ''))) return true;
+
+    const noSpeech = typeof seg.no_speech_prob === 'number' ? seg.no_speech_prob : 0;
+    const logProb = typeof seg.avg_logprob === 'number' ? seg.avg_logprob : 0;
+    if (noSpeech > 0.55 && logProb < -0.7) return true;
+    if (noSpeech > 0.75) return true;
+
+    const cleanText = text.replace(/[\s.!?。！？~～♪♫]/g, '');
+    const commonHallucinations = [
+      '시청해주셔서감사합니다', '구독과좋아요', '자막제공', '한글자막',
+      'MBC', 'KBS', 'SBS', 'tvN', 'JTBC', 'Thanksforwatching', 'Subtitlesby', 'ご視聴ありがとうございました'
+    ];
+    if (commonHallucinations.some(h => cleanText === h || cleanText === h + h)) return true;
+
+    const rms = getSegmentRms(samples, sampleRate, seg.start, seg.end);
+    if (rms < 0.008) return true;
+
+    return false;
+  }
+
+  async function transcribeAudioWithTimestamps(audioData) {
+    if (!audioData || !audioData.blob || abortFlag) return [];
+    setStatus('階段 1/3：正在聽寫人聲對話並過濾靜音幻覺...', 25);
+    const keys = getKeys(groqKeyInput);
+    const startIdx = groqIdx++;
+    const models = ['whisper-large-v3', 'whisper-large-v3-turbo'];
+
+    for (let k = 0; k < keys.length; k++) {
+      const key = keys[(startIdx + k) % keys.length];
+      for (const model of models) {
+        try {
+          const fd = new FormData();
+          fd.append('file', audioData.blob, 'audio.wav');
+          fd.append('model', model);
+          fd.append('response_format', 'verbose_json');
+          fd.append('timestamp_granularities[]', 'segment');
+          if (srcLangSelect.value) fd.append('language', srcLangSelect.value);
+          if (contextHintInput.value.trim()) fd.append('prompt', contextHintInput.value.trim());
+
+          const res = await fetchWithTimeout('https://api.groq.com/openai/v1/audio/transcriptions', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${key}` },
+            body: fd
+          }, 30000);
+          const data = await res.json();
+          if (res.ok && Array.isArray(data.segments)) {
+            return data.segments
+              .filter(seg => !isWhisperHallucination({
+                start: seg.start,
+                end: seg.end,
+                orig: seg.text,
+                no_speech_prob: seg.no_speech_prob,
+                avg_logprob: seg.avg_logprob
+              }, audioData.samples, audioData.sampleRate))
+              .map(seg => ({
+                start: seg.start + audioData.offsetSec,
+                end: seg.end + audioData.offsetSec,
+                orig: (seg.text || '').trim(),
+                zh: '',
+                type: 'audio'
+              }))
+              .filter(seg => seg.orig.length > 0);
+          }
+        } catch (e) {}
+      }
+    }
+    return [];
+  }
+
+  async function getAvailableGeminiModels(key) {
+    const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`, {}, 10000);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'Gemini Key 無效');
+    const models = (data.models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map(m => m.name.replace('models/', ''))
+      .filter(id => /gemini/i.test(id) && !/image|audio|tts|thinking|embedding|aqa/i.test(id));
+    models.sort((a, b) => {
+      const score = id => /2\.5-pro/.test(id) ? 1 : (/2\.5-flash$/.test(id) ? 2 : (/flash/.test(id) && !/lite/.test(id) ? 3 : 4));
+      return score(a) - score(b);
+    });
+    return models;
+  }
+
+  async function callGeminiParts(parts, timeoutMs = 45000, preferPro = false) {
+    const gemKeys = getKeys(geminiKeyInput);
+    let models = await getAvailableGeminiModels(gemKeys[0]);
+    if (!preferPro) {
+      models = [...models.filter(m => !/pro/i.test(m)), ...models.filter(m => /pro/i.test(m))];
+    }
+    const startKeyIdx = gemIdx++;
+
+    for (let k = 0; k < gemKeys.length; k++) {
+      const key = gemKeys[(startKeyIdx + k) % gemKeys.length];
+      for (const model of models) {
+        try {
+          const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+            })
+          }, timeoutMs);
+          const data = await res.json();
+          if (!res.ok) continue;
+          const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '');
+          if (parsed) return parsed;
+        } catch (e) {}
+      }
+    }
+    return null;
+  }
+
+  async function translateAudioSegments(segments) {
+    if (!segments.length || abortFlag) return;
+    const hint = contextHintInput.value.trim() ? `【影片背景】：${contextHintInput.value.trim()}\n` : '';
+    const batchSize = 35;
+
+    for (let i = 0; i < segments.length; i += batchSize) {
+      if (abortFlag) return;
+      setStatus(`階段 2/3：Gemini 正在翻譯人聲對話（第 ${i + 1}～${Math.min(i + batchSize, segments.length)} 句）...`, 38);
+      const batch = segments.slice(i, i + batchSize).map((s, idx) => ({ id: i + idx, text: s.orig }));
+      const prompt = `你是一位專業影視字幕組譯者。請將以下帶有編號的語音辨識台詞，結合前後文自動修正同音錯字並翻成自然道地的台灣「繁體中文」。
+若某句明顯是語音辨識在無聲背景音時產生的重複幻覺，請將該句的 "zh" 設為空字串 ""。
+嚴格回傳 JSON 陣列：[{"id": 整數, "corrected_orig": "修正後原文", "zh": "繁體中文翻譯"}]。
+${hint}${JSON.stringify(batch)}`;
+
+      const translatedBatch = await callGeminiParts([{ text: prompt }], 18000, false);
+      if (Array.isArray(translatedBatch)) {
+        for (const item of translatedBatch) {
+          if (segments[item.id]) {
+            if (item.corrected_orig) segments[item.id].orig = item.corrected_orig.trim();
+            segments[item.id].zh = (item.zh || '').trim();
+          }
+        }
+      }
+    }
+    for (let i = segments.length - 1; i >= 0; i--) {
+      if (!segments[i].zh) segments.splice(i, 1);
+    }
+  }
+
+  async function fetchOfficialLyricsFromWeb(rawTitle, rawArtist) {
+    setStatus(`正在解析「${rawTitle}」${rawArtist ? `（${rawArtist}）` : ''} 並搜尋官方歌詞...`, 18);
+    let trackOrig = rawTitle;
+    let artistOrig = rawArtist;
+    let trackAlt = '';
+
+    try {
+      const norm = await callGeminiParts([{
+        text: `請將以下歌曲資訊轉換為韓國/國際音樂資料庫最標準的原文名稱（韓文/英文/日文）。
+歌名輸入：「${rawTitle}」
+歌手輸入：「${rawArtist || '未知'}」
+回傳 JSON：{"track_orig": "原文歌名", "artist_orig": "原文歌手名(若無法確定留空)", "track_en": "英文歌名(若無則留空)"}`
+      }], 8000, false);
+      if (norm && norm.track_orig) {
+        trackOrig = norm.track_orig.trim();
+        artistOrig = (norm.artist_orig || rawArtist || '').trim();
+        trackAlt = (norm.track_en || '').trim();
+      }
+    } catch (e) {}
+
+    const urls = [];
+    if (trackOrig && artistOrig) {
+      urls.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(trackOrig)}&artist_name=${encodeURIComponent(artistOrig)}`);
+    }
+    if (trackOrig) {
+      urls.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(trackOrig)}`);
+    }
+    if (trackAlt && artistOrig) {
+      urls.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(trackAlt)}&artist_name=${encodeURIComponent(artistOrig)}`);
+    }
+    urls.push(`https://lrclib.net/api/search?q=${encodeURIComponent(`${trackOrig} ${artistOrig}`.trim())}`);
+
+    for (const url of [...new Set(urls)]) {
+      try {
+        const res = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 10000);
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list) && list.length > 0) {
+            const best = list.find(item => item.syncedLyrics && item.syncedLyrics.length > 40)
+              || list.find(item => item.plainLyrics && item.plainLyrics.length > 40)
+              || list[0];
+            if (best) {
+              return {
+                trackName: best.trackName || trackOrig,
+                artistName: best.artistName || artistOrig,
+                syncedLyrics: best.syncedLyrics || '',
+                plainLyrics: best.plainLyrics || ''
+              };
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    return { trackName: trackOrig, artistName: artistOrig, syncedLyrics: '', plainLyrics: '' };
+  }
+
+  function parseLrcLines(lrcText) {
+    if (!lrcText) return [];
+    const out = [];
+    for (const rawLine of lrcText.split('\n')) {
+      const m = rawLine.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
+      if (m) {
+        const sec = Number(m[1]) * 60 + parseFloat(m[2]);
+        const text = m[3].trim();
+        if (text && !/^\[.*\]$/.test(text)) out.push({ sec, text });
+      }
+    }
+    return out;
+  }
+
+  // 模式一：機器全自動抓官方歌詞＋AI 聽歌對齊出初稿
+  fetchLyricsBtn.onclick = async () => {
+    if (!getKeys(geminiKeyInput).length) {
+      return alert('請先在上方貼上 Gemini Key！');
+    }
+    const file = videoFileInput.files?.[0];
+    if (!file) return alert('請先選擇影片檔案！');
+    const songTitle = songTitleInput.value.trim();
+    const songArtist = songArtistInput.value.trim();
+    if (!songTitle) return alert('請輸入「歌名」（例如：사랑아 或 愛情啊）！');
+
+    const totalDuration = videoPlayer.duration || 9999;
+    const { startSec, endSec } = getSelectedTimeRange(totalDuration);
+    const clipLen = endSec - startSec;
+    if (clipLen < 2) return alert('時間區間太短，請確認起始與結束時間！');
+
+    clearSingleLinePreview();
+    abortFlag = false;
+    fetchLyricsBtn.disabled = true;
+    analyzeBtn.disabled = true;
+    cancelBtn.style.display = 'inline-block';
+
+    try {
+      const webLyrics = await fetchOfficialLyricsFromWeb(songTitle, songArtist);
+      if (abortFlag) return;
+
+      setStatus(`正在提取「${webLyrics.trackName}」高清晰音軌並偵測人聲活躍段落...`, 35);
+      const audioData = await extractMonoWavRange(file, startSec, endSec, 12000);
+      if (abortFlag) return;
+
+      if (!audioData || !audioData.blob) {
+        throw new Error('無法提取該時段音軌，請確認影片是否包含音訊。');
+      }
+      if (audioData.blob.size > 18 * 1024 * 1024) {
+        throw new Error('選取唱歌片段超過 12 分鐘，請用上方時間區間分段處理。');
+      }
+
+      const energyWindows = detectVocalEnergyWindows(audioData.samples, audioData.sampleRate);
+      const audioBase64 = await blobToBase64(audioData.blob);
+      if (abortFlag) return;
+
+      setStatus(`🤖 模式一運作中：AI 正在聽歌並生成雙語初稿時間軸...`, 65);
+
+      const lrcParsed = parseLrcLines(webLyrics.syncedLyrics);
+      const lyricsReference = (lrcParsed.length || webLyrics.plainLyrics)
+        ? `【官方資料庫歌詞清單】：${webLyrics.trackName}${webLyrics.artistName ? ` - ${webLyrics.artistName}` : ''}\n` +
+          (lrcParsed.length
+            ? lrcParsed.map((l, i) => `第${i + 1}句 [參考LRC +${l.sec.toFixed(1)}s] ${l.text}`).join('\n')
+            : webLyrics.plainLyrics)
+        : `【指定歌曲】：${webLyrics.trackName}${webLyrics.artistName ? `（演唱：${webLyrics.artistName}）` : ''}\n（資料庫無純文字，請邊聽音檔邊依據該首歌曲的官方正確韓文/原文歌詞逐句聽寫）`;
+
+      const energyHint = energyWindows.length
+        ? `【音檔波形實際偵測到的有聲演唱段落（rel_start ~ rel_end 秒，未列出的區間為前奏/間奏/尾奏空白）】：\n${JSON.stringify(energyWindows)}`
+        : '';
+
+      const listenPrompt = `你是一位演唱會字幕組時間軸師與歌詞翻譯師。
+我已附上這段演唱的 12kHz 音訊（音檔第 0.0 秒對應影片 ${startSec.toFixed(2)} 秒，總長 ${clipLen.toFixed(1)} 秒）。
+
+${lyricsReference}
+
+${energyHint}
+
+【輸出規則】：
+1. 邊聽音檔邊對照「官方資料庫歌詞清單」，將整段有唱出的每一句歌詞依序標出 \`rel_start\`（開口瞬間）與 \`rel_end\`（該句唱完瞬間），不可漏句。
+2. 參考上方的「音檔波形實際偵測到的有聲演唱段落」，前奏與長間奏留白，間奏結束後重新開口時重新對齊時間點。
+3. 每一句必須滿足 \`rel_start < rel_end\`，且不重疊。
+4. \`orig\` 使用官方正確韓文/原文歌詞，\`zh\` 翻成自然優美的台灣繁體中文。
+5. 嚴格回傳 JSON 陣列：[{"rel_start": 浮點數秒, "rel_end": 浮點數秒, "orig": "官方原文歌詞", "zh": "繁體中文翻譯"}]`;
+
+      const alignedLyrics = await callGeminiParts([
+        { text: listenPrompt },
+        { inlineData: { mimeType: 'audio/wav', data: audioBase64 } }
+      ], 55000, true);
+
+      if (abortFlag) return;
+      if (!Array.isArray(alignedLyrics) || !alignedLyrics.length) {
+        throw new Error('AI 聽歌對齊未回傳結果，請確認 Gemini Key 額度或稍後再試。');
+      }
+
+      const newLyricItems = alignedLyrics
+        .map(item => {
+          const rs = Math.max(0, Number(item.rel_start) || 0);
+          const re = Math.min(clipLen, Math.max(rs + 0.6, Number(item.rel_end) || (rs + 2.5)));
+          return {
+            start: startSec + rs,
+            end: startSec + re,
+            orig: (item.orig || '').trim(),
+            zh: (item.zh || '').trim(),
+            type: 'lyric'
+          };
+        })
+        .filter(item => item.orig && item.zh && item.start < endSec);
+
+      mergeOrReplaceSubtitles(newLyricItems, startSec, endSec);
+
+      isProgrammaticSeek = true;
+      await seekVideoSafe(videoPlayer, newLyricItems[0] ? newLyricItems[0].start : startSec);
+      updateLiveOverlay();
+      syncNativeVttTrack();
+      renderSubtitleEditor();
+      setStatus(`✅ 機器初稿完成（共 ${newLyricItems.length} 句）！若局部時間有落差，可切換至「✋ 人工精調打軸模式」邊聽邊點校正。`, 100);
+    } catch (err) {
+      if (!abortFlag) setStatus(`❌ 歌詞對齊失敗：${err.message}`);
+    } finally {
+      fetchLyricsBtn.disabled = false;
+      analyzeBtn.disabled = false;
+      cancelBtn.style.display = 'none';
+    }
+  };
+
+  function mergeOrReplaceSubtitles(newItems, rangeStart, rangeEnd) {
+    if (mergeSubChk.checked && subtitles.length > 0) {
+      const kept = subtitles.filter(s => {
+        if (s.type === 'ocr') return true;
+        return s.end <= rangeStart + 0.2 || s.start >= rangeEnd - 0.2;
+      });
+      subtitles = [...kept, ...newItems].sort((a, b) => a.start - b.start);
+    } else {
+      subtitles = [...newItems].sort((a, b) => a.start - b.start);
+    }
+  }
+
+  async function extractAndTranslateOcrSubtitles(audioSegments, startSec, endSec) {
+    if (!enableOcrChk.checked || abortFlag) return [];
+    const duration = videoPlayer.duration;
+    if (!duration || isNaN(duration)) return [];
+
+    const gemKeys = getKeys(geminiKeyInput);
+    const models = await getAvailableGeminiModels(gemKeys[0]);
+    const hint = contextHintInput.value.trim() ? `【影片背景】：${contextHintInput.value.trim()}\n` : '';
+    const langHint = srcLangSelect.value === 'ko' ? '韓文' : (srcLangSelect.value === 'ja' ? '日文' : (srcLangSelect.value === 'en' ? '英文' : '外文'));
+
+    const vw = videoPlayer.videoWidth || 1280;
+    const vh = videoPlayer.videoHeight || 720;
+    const cellW = 420;
+    const cellH = Math.round(cellW * (vh / vw));
+    const cols = 2;
+    const rows = 4;
+    const stepSec = 2;
+    const groupSpanSec = cols * rows * stepSec;
+
+    const gridCanvas = document.createElement('canvas');
+    gridCanvas.width = cellW * cols;
+    gridCanvas.height = cellH * rows;
+    const gCtx = gridCanvas.getContext('2d');
+
+    const scanStart = Math.floor(startSec);
+    const scanEnd = Math.ceil(Math.min(duration, endSec));
+    const scanSpan = Math.max(1, scanEnd - scanStart);
+    const rawOcrItems = [];
+    const maskCorners = maskCornersChk.checked;
+
+    for (let baseSec = scanStart; baseSec < scanEnd; baseSec += groupSpanSec) {
+      if (abortFlag) break;
+      const pct = 50 + Math.round(((baseSec - scanStart) / scanSpan) * 48);
+      setStatus(`階段 3/3：正在掃描 ${formatMinSec(scanStart)}～${formatMinSec(scanEnd)} 畫面花字（進度 ${formatMinSec(Math.min(baseSec, scanEnd))}）...`, pct);
+
+      gCtx.fillStyle = '#000';
+      gCtx.fillRect(0, 0, gridCanvas.width, gridCanvas.height);
+
+      const capturedSecs = [];
+      for (let idx = 0; idx < cols * rows; idx++) {
+        const secInt = baseSec + idx * stepSec;
+        if (secInt >= scanEnd || abortFlag) break;
+
+        isProgrammaticSeek = true;
+        await seekVideoSafe(videoPlayer, Math.min(duration - 0.1, secInt + 0.3));
+
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = col * cellW;
+        const y = row * cellH;
+        gCtx.drawImage(videoPlayer, x, y, cellW, cellH);
+
+        if (maskCorners) {
+          gCtx.fillStyle = '#000';
+          gCtx.fillRect(x, y, Math.round(cellW * 0.38), Math.round(cellH * 0.19));
+          gCtx.fillRect(x + Math.round(cellW * 0.78), y, Math.round(cellW * 0.22), Math.round(cellH * 0.15));
+        }
+
+        capturedSecs.push(secInt);
+        gCtx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+        gCtx.fillRect(x, y, 82, 24);
+        gCtx.fillStyle = '#38bdf8';
+        gCtx.font = 'bold 15px monospace';
+        gCtx.fillText(`T=${secInt}s`, x + 6, y + 17);
+      }
+
+      if (!capturedSecs.length || abortFlag) break;
+      const base64Jpeg = gridCanvas.toDataURL('image/jpeg', 0.78).split(',')[1];
+
+      const ocrPrompt = `這是一張包含 ${capturedSecs.length} 個時間點（每隔 2 秒截圖，標示 T=${capturedSecs.join('s, T=')}s）的影片拼圖。
+請只辨識畫面中央或下方出現的「${langHint}綜藝花字、對話說明、旁白字幕或重要提示」：
+【嚴格排除（絕對不要輸出）】：
+- 節目名稱 Logo、先公開(선공개)、本放死守標籤、固定播出時間資訊、電視台台標或角落水印。
+【輸出規則】：
+1. 若連續格出現同一句花字，請合併為一筆紀錄（start_sec 為首次出現秒數，end_sec 為最後出現秒數加 2 秒）。
+2. 自然翻譯成台灣「繁體中文」。
+3. 若無符合條件的花字，直接回傳 []。
+嚴格回傳 JSON 陣列：[{"start_sec": 整數, "end_sec": 整數, "orig": "畫面原文", "zh": "繁體中文翻譯"}]。
+${hint}`;
+
+      let parsedOcr = null;
+      const startKeyIdx = gemIdx++;
+      for (let k = 0; k < gemKeys.length && !parsedOcr; k++) {
+        const key = gemKeys[(startKeyIdx + k) % gemKeys.length];
+        for (const model of models) {
+          try {
+            const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: ocrPrompt },
+                    { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }
+                  ]
+                }],
+                generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+              })
+            }, 14000);
+            const data = await res.json();
+            if (!res.ok) continue;
+            const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '');
+            if (Array.isArray(parsed)) { parsedOcr = parsed; break; }
+          } catch (e) {}
+        }
+      }
+
+      if (parsedOcr) {
+        for (const item of parsedOcr) {
+          const orig = (item.orig || '').trim();
+          const zh = (item.zh || '').trim();
+          if (!orig || !zh) continue;
+          if (/토요일|일요일|저녁\s*\d+시|본방사수|선공개|놀면\s*뭐하니/i.test(orig)) continue;
+
+          const isDupWithAudio = audioSegments.some(a =>
+            Math.abs(a.start - item.start_sec) < 3.0 &&
+            (a.orig.replace(/\s/g, '').includes(orig.replace(/\s/g, '')) || orig.replace(/\s/g, '').includes(a.orig.replace(/\s/g, '')))
+          );
+          if (!isDupWithAudio) {
+            rawOcrItems.push({
+              start: Math.max(scanStart, Number(item.start_sec) || scanStart),
+              end: Math.min(scanEnd, Math.max((Number(item.start_sec) || scanStart) + 2, Number(item.end_sec) || (scanStart + 2))),
+              orig,
+              zh,
+              type: 'ocr'
+            });
+          }
+        }
+      }
+    }
+
+    const mergedOcr = [];
+    for (const cur of rawOcrItems) {
+      const prev = mergedOcr[mergedOcr.length - 1];
+      if (prev && prev.zh === cur.zh && cur.start <= prev.end + 2.2) {
+        prev.end = Math.max(prev.end, cur.end);
+      } else {
+        mergedOcr.push(cur);
+      }
+    }
+
+    const totalDurByZh = {};
+    for (const item of mergedOcr) {
+      totalDurByZh[item.zh] = (totalDurByZh[item.zh] || 0) + (item.end - item.start);
+    }
+    return mergedOcr.filter(item => {
+      const ratio = totalDurByZh[item.zh] / scanSpan;
+      return ratio < 0.35;
+    });
+  }
+
+  function formatSrtTime(sec) {
+    const ms = Math.round(sec * 1000);
+    const h = String(Math.floor(ms / 3600000)).padStart(2, '0');
+    const m = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0');
+    const s = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
+    const milli = String(ms % 1000).padStart(3, '0');
+    return `${h}:${m}:${s},${milli}`;
+  }
+
+  // 模式二：人工精調打軸操作函式
+  window.tapLineStart = (idx) => {
+    const sub = subtitles[idx];
+    if (!sub) return;
+    const now = Number(videoPlayer.currentTime.toFixed(2));
+    const oldLen = Math.max(1.2, sub.end - sub.start);
+    sub.start = now;
+    if (sub.end <= now + 0.3) {
+      sub.end = Math.min(videoPlayer.duration || 99999, Number((now + oldLen).toFixed(2)));
+    }
+    // 自動收掉上一句同軌道重疊的時間
+    for (let i = idx - 1; i >= 0; i--) {
+      if ((subtitles[i].type === 'ocr') === (sub.type === 'ocr')) {
+        if (subtitles[i].end > now) {
+          subtitles[i].end = Math.max(subtitles[i].start + 0.3, now);
+        }
+        break;
+      }
+    }
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+    setStatus(`📍 已將第 #${idx + 1} 句起點設為 ${formatMinSec(now, true)}`);
+  };
+
+  window.tapLineEnd = (idx) => {
+    const sub = subtitles[idx];
+    if (!sub) return;
+    const now = Number(videoPlayer.currentTime.toFixed(2));
+    if (now <= sub.start + 0.2) {
+      sub.start = Math.max(0, Number((now - 1.5).toFixed(2)));
+    }
+    sub.end = now;
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+    setStatus(`🏁 已將第 #${idx + 1} 句終點設為 ${formatMinSec(now, true)}`);
+  };
+
+  window.updateManualTime = (idx, field, valStr) => {
+    const sub = subtitles[idx];
+    if (!sub) return;
+    const parsed = parseTimeStr(valStr);
+    if (parsed === null) return;
+    const maxDur = videoPlayer.duration || 99999;
+    if (field === 'start') {
+      sub.start = Math.max(0, Math.min(maxDur - 0.2, parsed));
+      if (sub.end <= sub.start + 0.2) sub.end = Math.min(maxDur, sub.start + 1.5);
+    } else {
+      sub.end = Math.max(sub.start + 0.2, Math.min(maxDur, parsed));
+    }
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+  };
+
+  addManualLineBtn.onclick = () => {
+    const now = Number((videoPlayer.currentTime || 0).toFixed(2));
+    const maxDur = videoPlayer.duration || 99999;
+    subtitles.push({
+      start: now,
+      end: Math.min(maxDur, Number((now + 3.0).toFixed(2))),
+      orig: '새 가사 입력',
+      zh: '輸入中文翻譯',
+      type: 'lyric'
+    });
+    subtitles.sort((a, b) => a.start - b.start);
+    setEditorMode('manual');
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+  };
+
+  function renderSubtitleEditor() {
+    editorPanel.style.display = 'block';
+    setEditorMode(editorMode);
+    subListDiv.innerHTML = '';
+    const manualHiddenClass = editorMode === 'manual' ? '' : 'hidden';
+
+    subtitles.forEach((sub, idx) => {
+      const isOcr = sub.type === 'ocr';
+      const isLyric = sub.type === 'lyric';
+      const item = document.createElement('div');
+      item.className = isOcr ? 'sub-item is-ocr' : (isLyric ? 'sub-item is-lyric' : 'sub-item');
+
+      const tagLabel = isOcr ? '【畫面花字・純中文】' : (isLyric ? '【歌曲歌詞・韓上中下】' : '【人聲對話・雙語】');
+      const manualToolbar = `
+        <div class="manual-sync-row ${manualHiddenClass}">
+          <button type="button" class="btn-tap-start" onclick="tapLineStart(${idx})">📍 唱到這句</button>
+          <button type="button" class="btn-tap-end" onclick="tapLineEnd(${idx})">🏁 這句結束</button>
+          <div class="time-edit-box">
+            <span>起:</span>
+            <input type="text" value="${formatMinSec(sub.start, true)}" onchange="updateManualTime(${idx}, 'start', this.value)">
+            <span>止:</span>
+            <input type="text" value="${formatMinSec(sub.end, true)}" onchange="updateManualTime(${idx}, 'end', this.value)">
+          </div>
+        </div>
+      `;
+
+      item.innerHTML = isOcr
+        ? `
+          <div class="sub-time">
+            <span>#${idx + 1} ${tagLabel} ${formatMinSec(sub.start, true)} → ${formatMinSec(sub.end, true)}</span>
+            <div>
+              <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${idx})">▶ 試聽</span>
+              <span style="cursor:pointer;color:#f59e0b;margin-right:10px;" onclick="deleteSameOcr(${idx})">🗑️ 刪全片相同</span>
+              <span style="cursor:pointer;color:#ef4444;" onclick="deleteSub(${idx})">✕</span>
+            </div>
+          </div>
+          ${manualToolbar}
+          <input type="text" class="zh-input" value="${escapeAttr(sub.zh)}" data-idx="${idx}" data-field="zh">
+          <div style="font-size:11px;color:#94a3b8;">畫面偵測原文參考：${escapeHtml(sub.orig)}</div>
+        `
+        : (isLyric
+          ? `
+            <div class="sub-time">
+              <span>#${idx + 1} ${tagLabel} ${formatMinSec(sub.start, true)} → ${formatMinSec(sub.end, true)}</span>
+              <div>
+                <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${idx})">▶ 試聽</span>
+                <span style="cursor:pointer;color:#ef4444;" onclick="deleteSub(${idx})">✕ 刪除</span>
+              </div>
+            </div>
+            ${manualToolbar}
+            <input type="text" class="orig-input" value="${escapeAttr(sub.orig)}" data-idx="${idx}" data-field="orig">
+            <input type="text" class="zh-input" value="${escapeAttr(sub.zh)}" data-idx="${idx}" data-field="zh">
+          `
+          : `
+            <div class="sub-time">
+              <span>#${idx + 1} ${tagLabel} ${formatMinSec(sub.start, true)} → ${formatMinSec(sub.end, true)}</span>
+              <div>
+                <span style="cursor:pointer;color:#38bdf8;margin-right:10px;" onclick="jumpVideo(${idx})">▶ 試聽</span>
+                <span style="cursor:pointer;color:#ef4444;" onclick="deleteSub(${idx})">✕ 刪除</span>
+              </div>
+            </div>
+            ${manualToolbar}
+            <input type="text" class="zh-input" value="${escapeAttr(sub.zh)}" data-idx="${idx}" data-field="zh">
+            <input type="text" class="orig-input" value="${escapeAttr(sub.orig)}" data-idx="${idx}" data-field="orig">
+          `);
+      subListDiv.appendChild(item);
+    });
+
+    subListDiv.querySelectorAll('input[data-field]').forEach(inp => {
+      inp.addEventListener('input', e => {
+        const idx = Number(e.target.dataset.idx);
+        const field = e.target.dataset.field;
+        subtitles[idx][field] = e.target.value;
+        updateLiveOverlay();
+        syncNativeVttTrack();
+        saveWorkState();
+      });
+    });
+
+    saveWorkState();
+  }
+
+  window.jumpVideo = (idx) => {
+    const sub = subtitles[idx];
+    if (!sub) return;
+    clearSingleLinePreview();
+
+    const startSec = Math.max(0, sub.start);
+    const endSec = Math.max(startSec + 0.15, sub.end);
+
+    isProgrammaticSeek = true;
+    videoPlayer.currentTime = startSec;
+    previewStopAt = endSec;
+    updateLiveOverlay();
+
+    videoPlayer.play().catch(() => {});
+    previewWatchTimer = setInterval(checkSingleLineStop, 30);
+  };
+
+  window.deleteSub = (idx) => {
+    subtitles.splice(idx, 1);
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+  };
+
+  window.deleteSameOcr = (idx) => {
+    const targetZh = subtitles[idx]?.zh;
+    if (!targetZh) return;
+    subtitles = subtitles.filter(s => !(s.type === 'ocr' && s.zh === targetZh));
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+  };
+
+  cleanHallucinationBtn.onclick = () => {
+    const before = subtitles.length;
+    subtitles = subtitles.filter(s => {
+      if (s.type === 'ocr' || s.type === 'lyric') return true;
+      const parts = (s.orig || '').split(/[.!?。！？,\s]+/).map(p => p.trim()).filter(Boolean);
+      if (parts.length >= 2 && new Set(parts).size === 1) return false;
+      if (/(.{2,15})\1{2,}/.test((s.zh || '').replace(/[\s.!?。！？]/g, ''))) return false;
+      return true;
+    });
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+    alert(`已自動清除了 ${before - subtitles.length} 句重複幻覺字幕！`);
+  };
+
+  clearAllSubsBtn.onclick = () => {
+    if (!subtitles.length) return;
+    if (!confirm('確定要清空目前所有已辨識的字幕與本機快取嗎？')) return;
+    subtitles = [];
+    localStorage.removeItem(CACHE_SUBS_KEY);
+    renderSubtitleEditor();
+    updateLiveOverlay();
+    syncNativeVttTrack();
+  };
+
+  analyzeBtn.onclick = async () => {
+    if (!getKeys(groqKeyInput).length || !getKeys(geminiKeyInput).length) {
+      return alert('請先在上方貼上 Groq Key 與 Gemini Key！');
+    }
+    const file = videoFileInput.files?.[0];
+    if (!file) return alert('請先選擇影片檔案！');
+
+    const totalDuration = videoPlayer.duration || 9999;
+    const { startSec, endSec } = getSelectedTimeRange(totalDuration);
+    if (endSec - startSec < 0.5) return alert('結束時間必須大於起始時間！');
+
+    clearSingleLinePreview();
+    abortFlag = false;
+    analyzeBtn.disabled = true;
+    fetchLyricsBtn.disabled = true;
+    cancelBtn.style.display = 'inline-block';
+
+    try {
+      const audioData = await extractMonoWavRange(file, startSec, endSec, 16000);
+      if (audioData && audioData.blob.size > 24.5 * 1024 * 1024) {
+        throw new Error('選取區間的音軌超過 24.5 MB（約 13 分鐘），請縮短「起始～結束」時間區間再分批執行。');
+      }
+
+      const audioSegments = await transcribeAudioWithTimestamps(audioData);
+      await translateAudioSegments(audioSegments);
+      const ocrSegments = await extractAndTranslateOcrSubtitles(audioSegments, startSec, endSec);
+
+      if (abortFlag) return;
+      const combinedNew = [...audioSegments, ...ocrSegments];
+      if (!combinedNew.length) throw new Error('指定時間區間內未偵測到可翻譯的語音或畫面文字（若是純唱歌影片，請改用上方粉紅色歌詞按鈕）。');
+
+      mergeOrReplaceSubtitles(combinedNew, startSec, endSec);
+
+      isProgrammaticSeek = true;
+      await seekVideoSafe(videoPlayer, startSec);
+      updateLiveOverlay();
+      syncNativeVttTrack();
+      renderSubtitleEditor();
+      setStatus(`✅ 完成（時段 ${formatMinSec(startSec)}～${formatMinSec(endSec)}）！目前總計 ${subtitles.length} 句字幕。`, 100);
+    } catch (err) {
+      if (!abortFlag) setStatus(`❌ 發生錯誤：${err.message}`);
+    } finally {
+      analyzeBtn.disabled = false;
+      fetchLyricsBtn.disabled = false;
+      cancelBtn.style.display = 'none';
+    }
+  };
+
+  downloadSrtBtn.onclick = () => {
+    if (!subtitles.length) return alert('請先生成字幕！');
+    const lines = subtitles.map((s, i) => {
+      if (s.type === 'ocr') {
+        return `${i + 1}\n${formatSrtTime(s.start)} --> ${formatSrtTime(s.end)}\n{\\an8}[畫面字] ${s.zh}`;
+      }
+      const order = getOrderForSegment(s);
+      let content = s.zh;
+      if (order === 'zh_top') content = `${s.zh}\n${s.orig}`;
+      else if (order === 'orig_top') content = `${s.orig}\n${s.zh}`;
+      return `${i + 1}\n${formatSrtTime(s.start)} --> ${formatSrtTime(s.end)}\n${content}`;
+    }).join('\n\n');
+
+    const blob = new Blob(['\uFEFF' + lines], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    const baseName = (videoFileInput.files?.[0]?.name || 'video').replace(/\.[^.]+$/, '');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${baseName}_雙軌字幕.srt`;
+    a.click();
+  };
+
+  function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, fillColor, growDown = false, extraBold = false) {
+    const chars = Array.from(text);
+    const lines = [];
+    let current = '';
+    for (const ch of chars) {
+      const test = current + ch;
+      if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+        lines.push(current);
+        current = ch;
+      } else {
+        current = test;
+      }
+    }
+    if (current) lines.push(current);
+
+    const strokeFactor = extraBold ? 0.17 : 0.14;
+    if (growDown) {
+      for (let i = 0; i < lines.length; i++) {
+        const drawY = y + i * lineHeight;
+        ctx.lineWidth = Math.max(3, Math.round(lineHeight * strokeFactor));
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.94)';
+        ctx.lineJoin = 'round';
+        ctx.strokeText(lines[i], x, drawY);
+        ctx.fillStyle = fillColor;
+        ctx.fillText(lines[i], x, drawY);
+      }
+    } else {
+      for (let i = lines.length - 1; i >= 0; i--) {
+        const drawY = y - (lines.length - 1 - i) * lineHeight;
+        ctx.lineWidth = Math.max(3, Math.round(lineHeight * strokeFactor));
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.94)';
+        ctx.lineJoin = 'round';
+        ctx.strokeText(lines[i], x, drawY);
+        ctx.fillStyle = fillColor;
+        ctx.fillText(lines[i], x, drawY);
+      }
+    }
+    return lines.length * lineHeight;
+  }
+
+  exportVideoBtn.onclick = async () => {
+    if (!subtitles.length) return alert('請先生成字幕！');
+    clearSingleLinePreview();
+    exportVideoBtn.disabled = true;
+    analyzeBtn.disabled = true;
+    fetchLyricsBtn.disabled = true;
+
+    try {
+      initAudioProcessingGraph();
+      applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
+
+      const chosenZhFont = zhFontSelect.value;
+      const chosenKrFont = krFontSelect.value;
+      const chosenZhColor = zhColorInput.value;
+      const chosenKrColor = krColorInput.value;
+      const bottomPct = (Math.max(2, Math.min(85, Number(bottomPosRange.value) || 10))) / 100;
+      const topPct = (Math.max(2, Math.min(85, Number(topPosRange.value) || 4))) / 100;
+
+      await Promise.all([ensureFontLoaded(chosenZhFont), ensureFontLoaded(chosenKrFont)]);
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      await videoPlayer.pause();
+      isProgrammaticSeek = true;
+      await seekVideoSafe(videoPlayer, 0);
+
+      const w = videoPlayer.videoWidth || 1280;
+      const h = videoPlayer.videoHeight || 720;
+      renderCanvas.width = w;
+      renderCanvas.height = h;
+      const ctx = renderCanvas.getContext('2d');
+
+      const canvasStream = renderCanvas.captureStream(30);
+
+      if (exportStreamDestNode && exportStreamDestNode.stream.getAudioTracks().length > 0) {
+        canvasStream.addTrack(exportStreamDestNode.stream.getAudioTracks()[0]);
+      } else {
+        const videoStream = videoPlayer.captureStream ? videoPlayer.captureStream() : videoPlayer.mozCaptureStream();
+        const audioTracks = videoStream.getAudioTracks();
+        if (audioTracks.length > 0) canvasStream.addTrack(audioTracks[0]);
+      }
+
+      const mime = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2')
+        ? 'video/mp4;codecs=avc1,mp4a.40.2'
+        : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm');
+
+      const recorder = new MediaRecorder(canvasStream, { mimeType: mime, videoBitsPerSecond: 5000000 });
+      const recordedChunks = [];
+      recorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+
+      const scale = Number(subSizeSelect.value);
+      const isThinZh = chosenZhFont.includes('ChenYuluoyan');
+      const isThinKr = chosenKrFont.includes('HSHwalkong') || chosenKrFont.includes('Hada');
+      const zhFontSize = Math.max(20, Math.round(h * 0.045 * scale * (isThinZh ? 1.12 : 1.0)));
+      const origFontSize = Math.max(15, Math.round(h * 0.032 * scale * (isThinKr ? 1.08 : 1.0)));
+
+      let animId;
+      const drawFrame = () => {
+        ctx.drawImage(videoPlayer, 0, 0, w, h);
+        const t = videoPlayer.currentTime;
+        const maxW = w * 0.9;
+        ctx.textAlign = 'center';
+
+        const activeBottom = subtitles.find(s => s.type !== 'ocr' && t >= s.start && t <= s.end);
+        if (activeBottom) {
+          const order = getOrderForSegment(activeBottom);
+          ctx.textBaseline = 'bottom';
+          let cursorY = h * (1 - bottomPct);
+          if (order === 'zh_only') {
+            ctx.font = `bold ${zhFontSize}px ${chosenZhFont}`;
+            drawWrappedText(ctx, activeBottom.zh, w / 2, cursorY, maxW, zhFontSize * 1.28, chosenZhColor, false, isThinZh);
+          } else if (order === 'zh_top') {
+            ctx.font = `600 ${origFontSize}px ${chosenKrFont}`;
+            const usedH = drawWrappedText(ctx, activeBottom.orig, w / 2, cursorY, maxW, origFontSize * 1.28, chosenKrColor, false, isThinKr);
+            cursorY -= usedH + 6;
+            ctx.font = `bold ${zhFontSize}px ${chosenZhFont}`;
+            drawWrappedText(ctx, activeBottom.zh, w / 2, cursorY, maxW, zhFontSize * 1.28, chosenZhColor, false, isThinZh);
+          } else {
+            ctx.font = `bold ${zhFontSize}px ${chosenZhFont}`;
+            const usedH = drawWrappedText(ctx, activeBottom.zh, w / 2, cursorY, maxW, zhFontSize * 1.28, chosenZhColor, false, isThinZh);
+            cursorY -= usedH + 6;
+            ctx.font = `600 ${origFontSize}px ${chosenKrFont}`;
+            drawWrappedText(ctx, activeBottom.orig, w / 2, cursorY, maxW, origFontSize * 1.28, chosenKrColor, false, isThinKr);
+          }
+        }
+
+        const activeOcr = subtitles.find(s => s.type === 'ocr' && t >= s.start && t <= s.end);
+        if (activeOcr) {
+          ctx.textBaseline = 'top';
+          const topY = h * topPct;
+          ctx.font = `bold ${zhFontSize}px ${chosenZhFont}`;
+          drawWrappedText(ctx, activeOcr.zh, w / 2, topY, maxW, zhFontSize * 1.28, chosenZhColor, true, isThinZh);
+        }
+
+        const pct = videoPlayer.duration ? Math.round((t / videoPlayer.duration) * 100) : 0;
+        setStatus(`正在燒錄字幕並錄製影片（已套用 ${cheerSuppressRange.value}% 歡呼壓制，請保持分頁開啟）：${pct}%`, pct);
+
+        if (!videoPlayer.ended && !videoPlayer.paused) {
+          animId = requestAnimationFrame(drawFrame);
+        }
+      };
+
+      recorder.onstop = () => {
+        cancelAnimationFrame(animId);
+        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        const outBlob = new Blob(recordedChunks, { type: mime });
+        const a = document.createElement('a');
+        const baseName = (videoFileInput.files?.[0]?.name || 'video').replace(/\.[^.]+$/, '');
+        a.href = URL.createObjectURL(outBlob);
+        a.download = `${baseName}_雙軌字幕.${ext}`;
+        a.click();
+        setStatus(`🎉 影片燒錄完成並已開始下載（${baseName}_雙軌字幕.${ext}）！`, 100);
+        exportVideoBtn.disabled = false;
+        analyzeBtn.disabled = false;
+        fetchLyricsBtn.disabled = false;
+      };
+
+      recorder.start(200);
+      await videoPlayer.play();
+      drawFrame();
+
+      videoPlayer.onended = () => {
+        setTimeout(() => {
+          if (recorder.state !== 'inactive') recorder.stop();
+        }, 300);
+      };
+    } catch (err) {
+      setStatus(`❌ 影片燒錄失敗：${err.message}`);
+      exportVideoBtn.disabled = false;
+      analyzeBtn.disabled = false;
+      fetchLyricsBtn.disabled = false;
+    }
+  };
+
+  function escapeAttr(str) {
+    return (str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function escapeHtml(str) {
+    return (str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  // 頁面載入時自動還原上次未完成的字幕與輸入狀態
+  (function restoreWorkState() {
+    try {
+      const savedMeta = JSON.parse(localStorage.getItem(CACHE_META_KEY) || 'null');
+      if (savedMeta) {
+        if (savedMeta.songTitle) songTitleInput.value = savedMeta.songTitle;
+        if (savedMeta.songArtist) songArtistInput.value = savedMeta.songArtist;
+        if (savedMeta.contextHint) contextHintInput.value = savedMeta.contextHint;
+        if (savedMeta.rangeStart) rangeStartInput.value = savedMeta.rangeStart;
+        if (savedMeta.rangeEnd) rangeEndInput.value = savedMeta.rangeEnd;
+      }
+      const savedSubs = JSON.parse(localStorage.getItem(CACHE_SUBS_KEY) || '[]');
+      if (Array.isArray(savedSubs) && savedSubs.length > 0) {
+        subtitles = savedSubs;
+        renderSubtitleEditor();
+        setStatus(`💾 已自動還原上次的 ${subtitles.length} 句字幕紀錄！請重新選擇同一支影片檔案即可繼續預覽與燒錄。`);
+      }
+    } catch (e) {}
+  })();
+
+  window.addEventListener('beforeunload', (e) => {
+    if (subtitles.length > 0) {
+      saveWorkState();
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  [songTitleInput, songArtistInput, contextHintInput, rangeStartInput, rangeEndInput].forEach(el => {
+    el.addEventListener('input', saveWorkState);
+  });
+</script>
+</body>
+</html>

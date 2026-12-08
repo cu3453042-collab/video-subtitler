@@ -54,7 +54,8 @@
     .panel { background: var(--card); padding: 14px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 14px; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
     .row:last-child { margin-bottom: 0; }
-    input[type="password"], input[type="text"], select { background: var(--bg); color: var(--text); border: 1px solid #475569; padding: 9px 11px; border-radius: 8px; font-size: 13px; flex: 1; min-width: 130px; }
+    input[type="password"], input[type="text"], select, textarea { background: var(--bg); color: var(--text); border: 1px solid #475569; padding: 9px 11px; border-radius: 8px; font-size: 13px; flex: 1; min-width: 130px; }
+    textarea { width: 100%; min-height: 115px; font-family: "Noto Sans KR", "Noto Sans TC", sans-serif; line-height: 1.5; resize: vertical; }
     input[type="file"] { background: var(--bg); color: var(--text); border: 1px dashed #64748b; padding: 10px; border-radius: 8px; width: 100%; font-size: 13px; cursor: pointer; }
     .chk-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #fde68a; background: #1e1b18; border: 1px solid #78350f; padding: 8px 12px; border-radius: 8px; cursor: pointer; width: 100%; }
     .chk-label input { width: 16px; height: 16px; accent-color: var(--ocr); cursor: pointer; }
@@ -66,6 +67,7 @@
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: linear-gradient(135deg, #38bdf8, #a855f7); color: #fff; flex: 1; }
     .btn-lyric { background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; padding: 9px 14px; font-size: 13px; }
+    .btn-lyric-sub { background: #3b0764; color: #f5d0fe; border: 1px solid #a855f7; padding: 8px 12px; font-size: 12px; border-radius: 8px; }
     .btn-stop { background: var(--danger); color: #fff; display: none; }
     .btn-fs { background: #0284c7; color: #fff; padding: 7px 12px; font-size: 13px; border-radius: 8px; }
     .btn-mini { background: #334155; color: #f8fafc; padding: 6px 10px; font-size: 12px; border-radius: 7px; border: 1px solid #475569; }
@@ -77,9 +79,9 @@
     .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #ec4899, #10b981); transition: width 0.2s; }
     .preview-box { display: none; flex-direction: column; gap: 10px; align-items: center; }
 
-    /* 即時雙軌字幕預覽舞台 */
+    /* 即時雙軌字幕與防手震預覽舞台 */
     .video-stage { position: relative; width: 100%; max-width: 720px; background: #000; border-radius: 10px; overflow: hidden; border: 1px solid #334155; }
-    .video-stage video { width: 100%; max-height: 400px; display: block; }
+    .video-stage video { width: 100%; max-height: 400px; display: block; transform-origin: center center; will-change: transform; }
     .overlay-layer { position: absolute; inset: 0; pointer-events: none; text-align: center; z-index: 10; }
     .ov-box { position: absolute; left: 50%; transform: translateX(-50%); width: 92%; display: flex; flex-direction: column; gap: 3px; align-items: center; pointer-events: auto; cursor: ns-resize; touch-action: none; user-select: none; }
     #ovTopBox { top: 4%; }
@@ -99,9 +101,12 @@
     .video-stage:fullscreen .fs-exit-btn { display: block; }
 
     .audio-bar { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #0c192c; border: 1px solid #0369a1; padding: 9px 12px; border-radius: 10px; font-size: 12px; color: #bae6fd; }
+    .audio-bar.stab-bar { background: #06201a; border-color: #059669; color: #a7f3d0; }
     .audio-bar label { font-weight: 700; white-space: nowrap; }
     .audio-bar input[type="range"] { flex: 1; min-width: 140px; accent-color: #38bdf8; cursor: pointer; }
+    .audio-bar.stab-bar input[type="range"] { accent-color: #10b981; }
     .audio-badge { font-family: monospace; background: #0284c7; color: #fff; padding: 2px 8px; border-radius: 99px; font-size: 11px; min-width: 44px; text-align: center; }
+    .audio-bar.stab-bar .audio-badge { background: #059669; }
 
     .style-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
     .style-cell { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; }
@@ -113,7 +118,6 @@
     input[type="color"] { width: 32px; height: 28px; padding: 0; border: 1px solid #475569; border-radius: 6px; background: transparent; cursor: pointer; }
     .swatch-btn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #94a3b8; padding: 0; cursor: pointer; flex-shrink: 0; }
 
-    /* 雙模式切換列 */
     .mode-switch-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: #0f172a; border: 1px solid #334155; padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; }
     .mode-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
     .mode-tab { padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid #475569; background: #1e293b; color: #cbd5e1; cursor: pointer; }
@@ -133,18 +137,21 @@
     .sub-item input.zh-input { font-weight: 600; color: var(--zh-color); border-color: #475569; font-family: var(--zh-font); }
     .sub-item input.orig-input { color: var(--kr-color); font-size: 14px; border-color: #334155; font-family: var(--kr-font); }
 
-    /* 人工精調打軸工具列 */
     .manual-sync-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #1e1b2e; border: 1px solid #581c87; padding: 6px 8px; border-radius: 8px; }
     .manual-sync-row.hidden { display: none; }
     .btn-tap-start { background: #ec4899; color: #fff; padding: 5px 10px; font-size: 12px; border-radius: 6px; }
     .btn-tap-end { background: #f59e0b; color: #000; padding: 5px 10px; font-size: 12px; border-radius: 6px; }
     .time-edit-box { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #cbd5e1; margin-left: auto; }
     .time-edit-box input { width: 68px !important; min-width: 68px !important; padding: 4px 6px !important; font-size: 12px !important; font-family: monospace; text-align: center; background: #0f172a; border: 1px solid #475569; color: #f8fafc; border-radius: 5px; }
+
+    .candidate-list { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+    .candidate-btn { text-align: left; background: #1e1b2e; border: 1px solid #7e22ce; color: #f3e8ff; padding: 7px 10px; border-radius: 7px; font-size: 12px; font-weight: normal; cursor: pointer; }
+    .candidate-btn:hover { background: #3b0764; }
   </style>
 </head>
 <body>
 
-<h1>🎬 AI 語音雙語＋畫面花字＋演唱會歌詞 字幕器</h1>
+<h1>🎬 AI 語音雙語＋畫面花字＋演唱會歌詞＋防手震 字幕器</h1>
 
 <div class="panel">
   <div class="row">
@@ -158,7 +165,7 @@
       <option value="en">英文影片 → 人聲雙語＋花字純中文</option>
       <option value="ja">日文影片 → 人聲雙語＋花字純中文</option>
     </select>
-    <input type="text" id="contextHint" placeholder="場景/人名提示（選填，例：鄭恩地 演唱會 Talk）">
+    <input type="text" id="contextHint" placeholder="場景/人名提示（選填，例：정은지 콘서트 Talk）">
   </div>
 
   <!-- 指定時間區間控制 -->
@@ -189,15 +196,27 @@
   <div class="row">
     <div class="box-group" style="border-color:#831843; background:#190c18;">
       <div class="box-title" style="color:#f9a8d4;">
-        <span>🎵 模式一（機器為主）：自動抓官方歌詞 ＋ AI 聽歌先上雙語初稿</span>
+        <span>🎵 模式一（機器為主）：韓文歌名直搜（或貼上正確韓文歌詞）→ AI 聽歌上雙語初稿</span>
+        <button type="button" id="toggleCustomLyricBoxBtn" class="btn-lyric-sub">📝 檢視 / 手動貼上韓文歌詞</button>
       </div>
       <div class="row" style="margin-bottom:0;">
-        <input type="text" id="songTitleInput" placeholder="歌名（中/韓/英皆可，例：사랑아 或 愛情啊）">
-        <input type="text" id="songArtistInput" placeholder="歌手（中/韓/英皆可，例：더원 或 The One）">
+        <input type="text" id="songTitleInput" placeholder="韓文歌名（예: 하늘바라기 / 너란 봄）">
+        <input type="text" id="songArtistInput" placeholder="韓文歌手名（예: 정은지 / 에이핑크）">
+        <button type="button" id="previewSearchLyricsBtn" class="btn-lyric-sub">🔍 先搜歌詞確認</button>
         <button type="button" id="fetchLyricsBtn" class="btn-lyric">🤖 機器自動聽歌上歌詞</button>
       </div>
-      <div style="font-size:11px; color:#f472b6;">
-        💡 機器先幫你自動抓韓文官方歌詞、翻譯繁體中文並對齊初版時間軸；生成後若局部時間有落差，可切換至下方「✋ 人工精調打軸模式」邊聽邊點校正。
+
+      <div id="lyricCandidatesBox" style="display:none; background:#130718; border:1px solid #7e22ce; padding:8px 10px; border-radius:8px;">
+        <div style="font-size:11px; color:#e9d5ff; margin-bottom:4px;">🔎 搜尋到以下候選歌曲，請點選正確的一首（會自動填入下方底稿框供確認）：</div>
+        <div class="candidate-list" id="lyricCandidateList"></div>
+      </div>
+
+      <div id="customLyricBox" style="display:none; flex-direction:column; gap:6px; margin-top:4px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#f9a8d4;">
+          <span>📋 <b>歌詞底稿確認區</b>（若資料庫沒收錄這首翻唱曲或搜錯版本，直接把正確韓文歌詞貼在這裡，AI 就會 100% 照這份歌詞對齊並翻譯）：</span>
+          <button type="button" id="clearCustomLyricBtn" class="btn-mini" style="padding:3px 8px; font-size:11px;">清空底稿</button>
+        </div>
+        <textarea id="customLyricTextarea" placeholder="可按「🔍 先搜歌詞確認」檢查抓到的歌詞，或直接從 Melon / Bugs / Naver 複製正確韓文歌詞貼在這裡（一句一行）..."></textarea>
       </div>
     </div>
   </div>
@@ -224,7 +243,7 @@
 </div>
 
 <div id="statusBox">
-  <div id="statusText">請貼上金鑰並選擇影片。支援「🤖 機器全自動出初稿」與「✋ 人工精調打軸」雙模式，並內建自動存檔防重整。</div>
+  <div id="statusText">請貼上金鑰並選擇影片。支援「🎥 數位防手震」與「🔇 壓制尖叫」，預覽與燒錄影片皆會即時套用。</div>
   <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
 </div>
 
@@ -239,6 +258,15 @@
   </div>
   <canvas id="renderCanvas" style="display:none;"></canvas>
 
+  <!-- 🎥 數位防手震控制列 -->
+  <div class="audio-bar stab-bar">
+    <label for="stabilizeRange">🎥 畫面數位防手震：</label>
+    <input type="range" id="stabilizeRange" min="0" max="100" step="5" value="0">
+    <span class="audio-badge" id="stabilizeVal">0%</span>
+    <span style="font-size:11px; color:#6ee7b7;">（即時特徵追蹤抵銷手震＋微幅裁切邊緣，字幕固定不晃動，建議 40%～65%）</span>
+  </div>
+
+  <!-- 🔇 壓制歡呼尖叫控制列 -->
   <div class="audio-bar">
     <label for="cheerSuppressRange">🔇 壓制近場歡呼／尖叫聲：</label>
     <input type="range" id="cheerSuppressRange" min="0" max="100" step="5" value="0">
@@ -352,7 +380,6 @@
 </div>
 
 <div class="panel" id="editorPanel" style="display:none;">
-  <!-- 雙模式切換列 -->
   <div class="mode-switch-bar">
     <div class="mode-tabs">
       <button type="button" class="mode-tab active-auto" id="tabAutoMode">🤖 模式一：機器自動結果檢視</button>
@@ -385,7 +412,14 @@
   const mergeSubChk = document.getElementById('mergeSubChk');
   const songTitleInput = document.getElementById('songTitleInput');
   const songArtistInput = document.getElementById('songArtistInput');
+  const toggleCustomLyricBoxBtn = document.getElementById('toggleCustomLyricBoxBtn');
+  const previewSearchLyricsBtn = document.getElementById('previewSearchLyricsBtn');
   const fetchLyricsBtn = document.getElementById('fetchLyricsBtn');
+  const lyricCandidatesBox = document.getElementById('lyricCandidatesBox');
+  const lyricCandidateList = document.getElementById('lyricCandidateList');
+  const customLyricBox = document.getElementById('customLyricBox');
+  const customLyricTextarea = document.getElementById('customLyricTextarea');
+  const clearCustomLyricBtn = document.getElementById('clearCustomLyricBtn');
   const enableOcrChk = document.getElementById('enableOcr');
   const maskCornersChk = document.getElementById('maskCornersChk');
   const videoFileInput = document.getElementById('videoFile');
@@ -405,6 +439,8 @@
   const ovTopBox = document.getElementById('ovTopBox');
   const ovBottomBox = document.getElementById('ovBottomBox');
   const renderCanvas = document.getElementById('renderCanvas');
+  const stabilizeRange = document.getElementById('stabilizeRange');
+  const stabilizeVal = document.getElementById('stabilizeVal');
   const cheerSuppressRange = document.getElementById('cheerSuppressRange');
   const cheerSuppressVal = document.getElementById('cheerSuppressVal');
   const zhFontSelect = document.getElementById('zhFont');
@@ -437,16 +473,165 @@
   geminiKeyInput.addEventListener('change', () => localStorage.setItem('gemini_api_key', geminiKeyInput.value.trim()));
 
   let subtitles = [];
-  let editorMode = localStorage.getItem('sub_editor_mode_v1') || 'auto'; // 'auto' | 'manual'
+  let selectedSyncedLrc = '';
+  let editorMode = localStorage.getItem('sub_editor_mode_v1') || 'auto';
   let videoObjectUrl = null;
   let vttObjectUrl = null;
   let groqIdx = 0;
   let gemIdx = 0;
   let abortFlag = false;
 
-  // === 自動快取字幕與狀態（防止手機切視窗重整導致資料遺失） ===
-  const CACHE_SUBS_KEY = 'autosave_subtitles_v2';
-  const CACHE_META_KEY = 'autosave_meta_v2';
+  const CACHE_SUBS_KEY = 'autosave_subtitles_v3';
+  const CACHE_META_KEY = 'autosave_meta_v3';
+
+  // === 即時數位防手震引擎（EIS 區塊相位追蹤＋平滑高通濾波） ===
+  const stabTracker = (() => {
+    const W = 96;
+    const H = 54;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    let prevGray = null;
+    let camX = 0;
+    let camY = 0;
+    let smoothX = 0;
+    let smoothY = 0;
+    let lastTime = -1;
+
+    function reset() {
+      prevGray = null;
+      camX = 0;
+      camY = 0;
+      smoothX = 0;
+      smoothY = 0;
+      lastTime = -1;
+    }
+
+    function step(videoEl, strengthPct) {
+      const t = strengthPct / 100;
+      if (t <= 0 || !videoEl.videoWidth || !videoEl.videoHeight) {
+        return { scale: 1, normX: 0, normY: 0 };
+      }
+
+      // 若拖曳時間軸跳轉超過 0.4 秒，重置追蹤基準避免畫面猛跳
+      if (lastTime >= 0 && Math.abs(videoEl.currentTime - lastTime) > 0.4) {
+        reset();
+      }
+      lastTime = videoEl.currentTime;
+
+      ctx.drawImage(videoEl, 0, 0, W, H);
+      const rgba = ctx.getImageData(0, 0, W, H).data;
+      const gray = new Float32Array(W * H);
+      for (let i = 0, j = 0; i < rgba.length; i += 4, j++) {
+        gray[j] = rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114;
+      }
+
+      if (!prevGray) {
+        prevGray = gray;
+        return { scale: 1 + t * 0.16, normX: 0, normY: 0 };
+      }
+
+      // 區塊搜尋 (-8 ~ +8 像素) 找出前後幀的整體相機平移量 (dx, dy)
+      const maxShift = 8;
+      const margin = 10;
+      let bestDx = 0;
+      let bestDy = 0;
+      let minSad = Infinity;
+
+      for (let dy = -maxShift; dy <= maxShift; dy++) {
+        for (let dx = -maxShift; dx <= maxShift; dx++) {
+          let sad = 0;
+          let count = 0;
+          for (let y = margin; y < H - margin; y += 2) {
+            const rowPrev = y * W;
+            const rowCur = (y + dy) * W;
+            for (let x = margin; x < W - margin; x += 2) {
+              sad += Math.abs(prevGray[rowPrev + x] - gray[rowCur + x + dx]);
+              count++;
+            }
+          }
+          const avgSad = sad / (count || 1);
+          if (avgSad < minSad) {
+            minSad = avgSad;
+            bestDx = dx;
+            bestDy = dy;
+          }
+        }
+      }
+
+      prevGray = gray;
+
+      // 累積相機軌跡並以低通濾波分離出「有意運鏡」與「高頻手震」
+      camX += bestDx;
+      camY += bestDy;
+
+      const followAlpha = 0.08 + (1 - t) * 0.28; // 防抖越強，平滑軌跡跟隨越慢，濾除越多抖動
+      smoothX += (camX - smoothX) * followAlpha;
+      smoothY += (camY - smoothY) * followAlpha;
+
+      // 修正量 = 平滑軌跡 - 實際手震軌跡
+      let corrX = (smoothX - camX) * t;
+      let corrY = (smoothY - camY) * t;
+
+      // 限制最大修正幅度不超出放大裁切的安全邊界（避免露出黑邊）
+      const scale = 1 + t * 0.16; // 1.00 ~ 1.16
+      const maxSafeNorm = (scale - 1) / (2 * scale);
+      const normX = Math.max(-maxSafeNorm, Math.min(maxSafeNorm, corrX / W));
+      const normY = Math.max(-maxSafeNorm, Math.min(maxSafeNorm, corrY / H));
+
+      return { scale, normX, normY };
+    }
+
+    return { reset, step };
+  })();
+
+  let previewStabRaf = null;
+  let isExportingVideo = false;
+
+  function runPreviewStabilizerLoop() {
+    const pct = Number(stabilizeRange.value) || 0;
+    if (pct <= 0) {
+      videoPlayer.style.transform = '';
+      previewStabRaf = null;
+      return;
+    }
+    if (!isExportingVideo && !videoPlayer.paused && !videoPlayer.ended) {
+      const { scale, normX, normY } = stabTracker.step(videoPlayer, pct);
+      videoPlayer.style.transform = `scale(${scale.toFixed(4)}) translate(${(normX * 100).toFixed(3)}%, ${(normY * 100).toFixed(3)}%)`;
+    }
+    previewStabRaf = requestAnimationFrame(runPreviewStabilizerLoop);
+  }
+
+  const savedStabilize = localStorage.getItem('sub_stabilize_v1');
+  if (savedStabilize !== null) {
+    stabilizeRange.value = savedStabilize;
+    stabilizeVal.textContent = `${savedStabilize}%`;
+  }
+
+  stabilizeRange.addEventListener('input', () => {
+    const pct = Math.max(0, Math.min(100, Number(stabilizeRange.value) || 0));
+    stabilizeRange.value = pct;
+    stabilizeVal.textContent = `${pct}%`;
+    localStorage.setItem('sub_stabilize_v1', String(pct));
+    stabTracker.reset();
+    if (pct === 0) {
+      videoPlayer.style.transform = '';
+    } else {
+      const scale = 1 + (pct / 100) * 0.16;
+      videoPlayer.style.transform = `scale(${scale.toFixed(4)})`;
+      if (!previewStabRaf) runPreviewStabilizerLoop();
+    }
+  });
+
+  videoPlayer.addEventListener('play', () => {
+    initAudioProcessingGraph();
+    applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
+    if ((Number(stabilizeRange.value) || 0) > 0 && !previewStabRaf) {
+      runPreviewStabilizerLoop();
+    }
+  });
 
   function saveWorkState() {
     try {
@@ -454,12 +639,30 @@
       localStorage.setItem(CACHE_META_KEY, JSON.stringify({
         songTitle: songTitleInput.value,
         songArtist: songArtistInput.value,
+        customLyrics: customLyricTextarea.value,
         contextHint: contextHintInput.value,
         rangeStart: rangeStartInput.value,
         rangeEnd: rangeEndInput.value
       }));
     } catch (e) {}
   }
+
+  toggleCustomLyricBoxBtn.onclick = () => {
+    const isHidden = customLyricBox.style.display === 'none' || !customLyricBox.style.display;
+    customLyricBox.style.display = isHidden ? 'flex' : 'none';
+  };
+
+  clearCustomLyricBtn.onclick = () => {
+    customLyricTextarea.value = '';
+    selectedSyncedLrc = '';
+    lyricCandidatesBox.style.display = 'none';
+    saveWorkState();
+  };
+
+  customLyricTextarea.addEventListener('input', () => {
+    selectedSyncedLrc = '';
+    saveWorkState();
+  });
 
   function setEditorMode(mode) {
     editorMode = mode === 'manual' ? 'manual' : 'auto';
@@ -547,7 +750,7 @@
   shiftLyricMinusBtn.onclick = () => shiftLyricTimestamps(-0.5);
   shiftLyricPlusBtn.onclick = () => shiftLyricTimestamps(0.5);
 
-  // Web Audio API：雙耳安全平衡管線（絕不單耳無聲）
+  // Web Audio API：雙耳安全平衡管線
   let audioCtx = null;
   let mediaSourceNode = null;
   let highpassNode = null;
@@ -645,12 +848,6 @@
     applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
   });
 
-  videoPlayer.addEventListener('play', () => {
-    initAudioProcessingGraph();
-    applyCheerSuppression(Number(cheerSuppressRange.value) || 0);
-  });
-
-  // 單句試聽自動暫停控制
   let previewStopAt = null;
   let previewWatchTimer = null;
   let isProgrammaticSeek = false;
@@ -952,15 +1149,13 @@
       ovTopBox.innerHTML = '';
     }
 
-    // 播放時同步高亮當前正在唱的那一句卡片
     if (editorPanel.style.display !== 'none') {
       const cards = subListDiv.children;
       for (let i = 0; i < subtitles.length; i++) {
         const s = subtitles[i];
         const card = cards[i];
         if (card) {
-          const isCur = t >= s.start && t <= s.end;
-          card.classList.toggle('is-playing-now', isCur);
+          card.classList.toggle('is-playing-now', t >= s.start && t <= s.end);
         }
       }
     }
@@ -1013,12 +1208,15 @@
     const file = videoFileInput.files?.[0];
     if (!file) return;
     clearSingleLinePreview();
+    stabTracker.reset();
     if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
     videoObjectUrl = URL.createObjectURL(file);
     videoPlayer.src = videoObjectUrl;
     actionPanel.style.display = 'flex';
 
-    // 若有自動存檔還原的字幕，重選影片時自動接上
+    const pct = Number(stabilizeRange.value) || 0;
+    videoPlayer.style.transform = pct > 0 ? `scale(${(1 + (pct / 100) * 0.16).toFixed(4)})` : '';
+
     const savedSubs = JSON.parse(localStorage.getItem(CACHE_SUBS_KEY) || '[]');
     if (Array.isArray(savedSubs) && savedSubs.length > 0 && subtitles.length === 0) {
       subtitles = savedSubs;
@@ -1029,12 +1227,12 @@
     } else if (subtitles.length > 0) {
       updateLiveOverlay();
       syncNativeVttTrack();
-      setStatus(`✅ 已載入影片「${file.name}」（保留目前 ${subtitles.length} 句字幕，若要重新分析請先點「清空全部」）。`);
+      setStatus(`✅ 已載入影片「${file.name}」（保留目前 ${subtitles.length} 句字幕）。`);
     } else {
       editorPanel.style.display = 'none';
       ovTopBox.innerHTML = '';
       ovBottomBox.innerHTML = '';
-      setStatus(`已載入影片：${file.name}（${(file.size / 1024 / 1024).toFixed(1)} MB），純唱歌片段請輸入歌名與歌手按「🤖 機器自動聽歌上歌詞」。`);
+      setStatus(`已載入影片：${file.name}（${(file.size / 1024 / 1024).toFixed(1)} MB）。`);
     }
   });
 
@@ -1326,61 +1524,126 @@ ${hint}${JSON.stringify(batch)}`;
     }
   }
 
-  async function fetchOfficialLyricsFromWeb(rawTitle, rawArtist) {
-    setStatus(`正在解析「${rawTitle}」${rawArtist ? `（${rawArtist}）` : ''} 並搜尋官方歌詞...`, 18);
-    let trackOrig = rawTitle;
-    let artistOrig = rawArtist;
-    let trackAlt = '';
+  function normKr(str) {
+    return (str || '').toLowerCase().replace(/[\s()\[\]\-_.·'"!?]/g, '');
+  }
 
-    try {
-      const norm = await callGeminiParts([{
-        text: `請將以下歌曲資訊轉換為韓國/國際音樂資料庫最標準的原文名稱（韓文/英文/日文）。
-歌名輸入：「${rawTitle}」
-歌手輸入：「${rawArtist || '未知'}」
-回傳 JSON：{"track_orig": "原文歌名", "artist_orig": "原文歌手名(若無法確定留空)", "track_en": "英文歌名(若無則留空)"}`
-      }], 8000, false);
-      if (norm && norm.track_orig) {
-        trackOrig = norm.track_orig.trim();
-        artistOrig = (norm.artist_orig || rawArtist || '').trim();
-        trackAlt = (norm.track_en || '').trim();
-      }
-    } catch (e) {}
+  async function searchKoreanLyricsCandidates(rawTitle, rawArtist) {
+    const title = rawTitle.trim();
+    const artist = rawArtist.trim();
+    const queries = [];
 
-    const urls = [];
-    if (trackOrig && artistOrig) {
-      urls.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(trackOrig)}&artist_name=${encodeURIComponent(artistOrig)}`);
+    if (title && artist) {
+      queries.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(title)}&artist_name=${encodeURIComponent(artist)}`);
+      queries.push(`https://lrclib.net/api/search?q=${encodeURIComponent(`${artist} ${title}`)}`);
     }
-    if (trackOrig) {
-      urls.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(trackOrig)}`);
+    if (title) {
+      queries.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(title)}`);
     }
-    if (trackAlt && artistOrig) {
-      urls.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(trackAlt)}&artist_name=${encodeURIComponent(artistOrig)}`);
-    }
-    urls.push(`https://lrclib.net/api/search?q=${encodeURIComponent(`${trackOrig} ${artistOrig}`.trim())}`);
 
-    for (const url of [...new Set(urls)]) {
+    const allMap = new Map();
+    for (const url of [...new Set(queries)]) {
       try {
         const res = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 10000);
         if (res.ok) {
           const list = await res.json();
-          if (Array.isArray(list) && list.length > 0) {
-            const best = list.find(item => item.syncedLyrics && item.syncedLyrics.length > 40)
-              || list.find(item => item.plainLyrics && item.plainLyrics.length > 40)
-              || list[0];
-            if (best) {
-              return {
-                trackName: best.trackName || trackOrig,
-                artistName: best.artistName || artistOrig,
-                syncedLyrics: best.syncedLyrics || '',
-                plainLyrics: best.plainLyrics || ''
-              };
+          if (Array.isArray(list)) {
+            for (const item of list) {
+              if ((item.syncedLyrics || item.plainLyrics) && !allMap.has(item.id)) {
+                allMap.set(item.id, item);
+              }
             }
           }
         }
       } catch (e) {}
     }
-    return { trackName: trackOrig, artistName: artistOrig, syncedLyrics: '', plainLyrics: '' };
+
+    const candidates = Array.from(allMap.values());
+    const nTitle = normKr(title);
+    const nArtist = normKr(artist);
+
+    candidates.sort((a, b) => {
+      const score = item => {
+        let s = 0;
+        const itTitle = normKr(item.trackName);
+        const itArtist = normKr(item.artistName);
+        if (nTitle && itTitle === nTitle) s += 50;
+        else if (nTitle && (itTitle.includes(nTitle) || nTitle.includes(itTitle))) s += 25;
+
+        if (nArtist) {
+          if (itArtist === nArtist) s += 80;
+          else if (itArtist.includes(nArtist) || nArtist.includes(itArtist)) s += 50;
+          else s -= 100;
+        }
+        if (item.syncedLyrics) s += 15;
+        return s;
+      };
+      return score(b) - score(a);
+    });
+
+    return candidates;
   }
+
+  function renderCandidatePicker(candidates) {
+    if (!candidates.length) {
+      lyricCandidatesBox.style.display = 'none';
+      return;
+    }
+    lyricCandidatesBox.style.display = 'block';
+    lyricCandidateList.innerHTML = '';
+    candidates.slice(0, 5).forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'candidate-btn';
+      const durStr = item.duration ? ` (${formatMinSec(item.duration)})` : '';
+      const hasLrc = item.syncedLyrics ? ' [含時間軸]' : ' [純歌詞]';
+      btn.textContent = `${item.artistName || '未知歌手'} — ${item.trackName || '未知歌名'}${durStr}${hasLrc}`;
+      btn.onclick = () => {
+        selectedSyncedLrc = item.syncedLyrics || '';
+        customLyricTextarea.value = item.plainLyrics || stripLrcTags(item.syncedLyrics || '');
+        customLyricBox.style.display = 'flex';
+        lyricCandidatesBox.style.display = 'none';
+        saveWorkState();
+        setStatus(`✅ 已載入「${item.artistName} - ${item.trackName}」歌詞至下方底稿框，請確認無誤後按「🤖 機器自動聽歌上歌詞」。`);
+      };
+      lyricCandidateList.appendChild(btn);
+    });
+  }
+
+  function stripLrcTags(lrcText) {
+    return (lrcText || '')
+      .split('\n')
+      .map(l => l.replace(/^\[\d+:\d+(?:\.\d+)?\]\s*/g, '').trim())
+      .filter(l => l && !/^\[.*\]$/.test(l))
+      .join('\n');
+  }
+
+  previewSearchLyricsBtn.onclick = async () => {
+    const title = songTitleInput.value.trim();
+    const artist = songArtistInput.value.trim();
+    if (!title) return alert('請先輸入韓文歌名！');
+
+    previewSearchLyricsBtn.disabled = true;
+    setStatus(`🔎 正在搜尋「${artist ? artist + ' - ' : ''}${title}」的韓文歌詞...`);
+    try {
+      const candidates = await searchKoreanLyricsCandidates(title, artist);
+      if (!candidates.length) {
+        lyricCandidatesBox.style.display = 'none';
+        customLyricBox.style.display = 'flex';
+        setStatus(`⚠️ 免費歌詞庫找不到「${title}」（演唱會翻唱曲或新曲常見），已為你展開下方歌詞框，請直接貼上韓文歌詞！`);
+      } else {
+        const best = candidates[0];
+        selectedSyncedLrc = best.syncedLyrics || '';
+        customLyricTextarea.value = best.plainLyrics || stripLrcTags(best.syncedLyrics || '');
+        customLyricBox.style.display = 'flex';
+        renderCandidatePicker(candidates);
+        setStatus(`🔎 已抓出「${best.artistName} - ${best.trackName}」並填入下方底稿框（若不是你要的版本，可點選其他候選或直接覆蓋貼上正確韓文歌詞）。`);
+      }
+      saveWorkState();
+    } finally {
+      previewSearchLyricsBtn.disabled = false;
+    }
+  };
 
   function parseLrcLines(lrcText) {
     if (!lrcText) return [];
@@ -1396,7 +1659,6 @@ ${hint}${JSON.stringify(batch)}`;
     return out;
   }
 
-  // 模式一：機器全自動抓官方歌詞＋AI 聽歌對齊出初稿
   fetchLyricsBtn.onclick = async () => {
     if (!getKeys(geminiKeyInput).length) {
       return alert('請先在上方貼上 Gemini Key！');
@@ -1405,7 +1667,10 @@ ${hint}${JSON.stringify(batch)}`;
     if (!file) return alert('請先選擇影片檔案！');
     const songTitle = songTitleInput.value.trim();
     const songArtist = songArtistInput.value.trim();
-    if (!songTitle) return alert('請輸入「歌名」（例如：사랑아 或 愛情啊）！');
+    const userPastedLyrics = customLyricTextarea.value.trim();
+    if (!songTitle && !userPastedLyrics) {
+      return alert('請輸入「韓文歌名」，或在歌詞底稿框貼上韓文歌詞！');
+    }
 
     const totalDuration = videoPlayer.duration || 9999;
     const { startSec, endSec } = getSelectedTimeRange(totalDuration);
@@ -1419,10 +1684,36 @@ ${hint}${JSON.stringify(batch)}`;
     cancelBtn.style.display = 'inline-block';
 
     try {
-      const webLyrics = await fetchOfficialLyricsFromWeb(songTitle, songArtist);
+      let plainLyricsToUse = userPastedLyrics;
+      let syncedLrcToUse = selectedSyncedLrc;
+      let matchedLabel = `${songArtist ? songArtist + ' - ' : ''}${songTitle || '自訂歌詞'}`;
+
+      if (!plainLyricsToUse && songTitle) {
+        setStatus(`正在搜尋「${matchedLabel}」的韓文歌詞...`, 18);
+        const candidates = await searchKoreanLyricsCandidates(songTitle, songArtist);
+        if (candidates.length > 0) {
+          const best = candidates[0];
+          const nArtist = normKr(songArtist);
+          const itArtist = normKr(best.artistName);
+          const artistMatched = !nArtist || itArtist.includes(nArtist) || nArtist.includes(itArtist);
+
+          if (artistMatched) {
+            syncedLrcToUse = best.syncedLyrics || '';
+            plainLyricsToUse = best.plainLyrics || stripLrcTags(best.syncedLyrics || '');
+            customLyricTextarea.value = plainLyricsToUse;
+            matchedLabel = `${best.artistName} - ${best.trackName}`;
+            renderCandidatePicker(candidates);
+          } else {
+            renderCandidatePicker(candidates);
+            customLyricBox.style.display = 'flex';
+            throw new Error(`資料庫中同名歌曲「${songTitle}」的歌手是「${best.artistName}」（與你填的「${songArtist}」不符）。請在上方點選正確版本，或把正確韓文歌詞貼進底稿框後再按一次！`);
+          }
+        }
+      }
+
       if (abortFlag) return;
 
-      setStatus(`正在提取「${webLyrics.trackName}」高清晰音軌並偵測人聲活躍段落...`, 35);
+      setStatus(`正在提取「${matchedLabel}」高清晰音軌並偵測人聲活躍段落...`, 35);
       const audioData = await extractMonoWavRange(file, startSec, endSec, 12000);
       if (abortFlag) return;
 
@@ -1437,21 +1728,21 @@ ${hint}${JSON.stringify(batch)}`;
       const audioBase64 = await blobToBase64(audioData.blob);
       if (abortFlag) return;
 
-      setStatus(`🤖 模式一運作中：AI 正在聽歌並生成雙語初稿時間軸...`, 65);
+      setStatus(`🤖 模式一運作中：AI 正在聽歌並依歌詞底稿對齊時間軸...`, 65);
 
-      const lrcParsed = parseLrcLines(webLyrics.syncedLyrics);
-      const lyricsReference = (lrcParsed.length || webLyrics.plainLyrics)
-        ? `【官方資料庫歌詞清單】：${webLyrics.trackName}${webLyrics.artistName ? ` - ${webLyrics.artistName}` : ''}\n` +
+      const lrcParsed = parseLrcLines(syncedLrcToUse);
+      const lyricsReference = plainLyricsToUse
+        ? `【正確歌詞清單（請嚴格以此份韓文歌詞逐句對齊，不可擅自換成其他歌）】：\n` +
           (lrcParsed.length
             ? lrcParsed.map((l, i) => `第${i + 1}句 [參考LRC +${l.sec.toFixed(1)}s] ${l.text}`).join('\n')
-            : webLyrics.plainLyrics)
-        : `【指定歌曲】：${webLyrics.trackName}${webLyrics.artistName ? `（演唱：${webLyrics.artistName}）` : ''}\n（資料庫無純文字，請邊聽音檔邊依據該首歌曲的官方正確韓文/原文歌詞逐句聽寫）`;
+            : plainLyricsToUse)
+        : `【指定歌曲】：${matchedLabel}\n（資料庫無此首純文字歌詞，請仔細聆聽音檔中的韓文歌聲，逐句聽寫正確韓文歌詞並對齊時間軸）`;
 
       const energyHint = energyWindows.length
         ? `【音檔波形實際偵測到的有聲演唱段落（rel_start ~ rel_end 秒，未列出的區間為前奏/間奏/尾奏空白）】：\n${JSON.stringify(energyWindows)}`
         : '';
 
-      const listenPrompt = `你是一位演唱會字幕組時間軸師與歌詞翻譯師。
+      const listenPrompt = `你是一位頂尖韓國演唱會字幕組時間軸師與歌詞翻譯師。
 我已附上這段演唱的 12kHz 音訊（音檔第 0.0 秒對應影片 ${startSec.toFixed(2)} 秒，總長 ${clipLen.toFixed(1)} 秒）。
 
 ${lyricsReference}
@@ -1459,11 +1750,11 @@ ${lyricsReference}
 ${energyHint}
 
 【輸出規則】：
-1. 邊聽音檔邊對照「官方資料庫歌詞清單」，將整段有唱出的每一句歌詞依序標出 \`rel_start\`（開口瞬間）與 \`rel_end\`（該句唱完瞬間），不可漏句。
-2. 參考上方的「音檔波形實際偵測到的有聲演唱段落」，前奏與長間奏留白，間奏結束後重新開口時重新對齊時間點。
+1. 邊聽音檔邊對照上方的「正確歌詞清單」，歌手唱到哪一句，就把那一句的 \`rel_start\`（開口瞬間）與 \`rel_end\`（該句唱完瞬間）精準標出來。
+2. 參考「音檔波形實際偵測到的有聲演唱段落」，前奏與長間奏留白，間奏結束後重新開口時重新對齊時間點。
 3. 每一句必須滿足 \`rel_start < rel_end\`，且不重疊。
-4. \`orig\` 使用官方正確韓文/原文歌詞，\`zh\` 翻成自然優美的台灣繁體中文。
-5. 嚴格回傳 JSON 陣列：[{"rel_start": 浮點數秒, "rel_end": 浮點數秒, "orig": "官方原文歌詞", "zh": "繁體中文翻譯"}]`;
+4. \`orig\` 保持韓文原文歌詞，\`zh\` 翻成自然優美的台灣繁體中文。
+5. 嚴格回傳 JSON 陣列：[{"rel_start": 浮點數秒, "rel_end": 浮點數秒, "orig": "韓文原文歌詞", "zh": "繁體中文翻譯"}]`;
 
       const alignedLyrics = await callGeminiParts([
         { text: listenPrompt },
@@ -1688,7 +1979,6 @@ ${hint}`;
     if (sub.end <= now + 0.3) {
       sub.end = Math.min(videoPlayer.duration || 99999, Number((now + oldLen).toFixed(2)));
     }
-    // 自動收掉上一句同軌道重疊的時間
     for (let i = idx - 1; i >= 0; i--) {
       if ((subtitles[i].type === 'ocr') === (sub.type === 'ocr')) {
         if (subtitles[i].end > now) {
@@ -2003,6 +2293,8 @@ ${hint}`;
   exportVideoBtn.onclick = async () => {
     if (!subtitles.length) return alert('請先生成字幕！');
     clearSingleLinePreview();
+    isExportingVideo = true;
+    stabTracker.reset();
     exportVideoBtn.disabled = true;
     analyzeBtn.disabled = true;
     fetchLyricsBtn.disabled = true;
@@ -2017,6 +2309,7 @@ ${hint}`;
       const chosenKrColor = krColorInput.value;
       const bottomPct = (Math.max(2, Math.min(85, Number(bottomPosRange.value) || 10))) / 100;
       const topPct = (Math.max(2, Math.min(85, Number(topPosRange.value) || 4))) / 100;
+      const stabPct = Number(stabilizeRange.value) || 0;
 
       await Promise.all([ensureFontLoaded(chosenZhFont), ensureFontLoaded(chosenKrFont)]);
       if (document.fonts && document.fonts.ready) {
@@ -2026,6 +2319,7 @@ ${hint}`;
       await videoPlayer.pause();
       isProgrammaticSeek = true;
       await seekVideoSafe(videoPlayer, 0);
+      stabTracker.reset();
 
       const w = videoPlayer.videoWidth || 1280;
       const h = videoPlayer.videoHeight || 720;
@@ -2059,7 +2353,19 @@ ${hint}`;
 
       let animId;
       const drawFrame = () => {
-        ctx.drawImage(videoPlayer, 0, 0, w, h);
+        if (stabPct > 0) {
+          const { scale: sScale, normX, normY } = stabTracker.step(videoPlayer, stabPct);
+          ctx.fillStyle = '#000';
+          ctx.fillRect(0, 0, w, h);
+          ctx.save();
+          ctx.translate(w / 2 + normX * w, h / 2 + normY * h);
+          ctx.scale(sScale, sScale);
+          ctx.drawImage(videoPlayer, -w / 2, -h / 2, w, h);
+          ctx.restore();
+        } else {
+          ctx.drawImage(videoPlayer, 0, 0, w, h);
+        }
+
         const t = videoPlayer.currentTime;
         const maxW = w * 0.9;
         ctx.textAlign = 'center';
@@ -2096,7 +2402,7 @@ ${hint}`;
         }
 
         const pct = videoPlayer.duration ? Math.round((t / videoPlayer.duration) * 100) : 0;
-        setStatus(`正在燒錄字幕並錄製影片（已套用 ${cheerSuppressRange.value}% 歡呼壓制，請保持分頁開啟）：${pct}%`, pct);
+        setStatus(`正在燒錄字幕並錄製影片（防手震 ${stabPct}%、歡呼壓制 ${cheerSuppressRange.value}%）：${pct}%`, pct);
 
         if (!videoPlayer.ended && !videoPlayer.paused) {
           animId = requestAnimationFrame(drawFrame);
@@ -2105,6 +2411,7 @@ ${hint}`;
 
       recorder.onstop = () => {
         cancelAnimationFrame(animId);
+        isExportingVideo = false;
         const ext = mime.includes('mp4') ? 'mp4' : 'webm';
         const outBlob = new Blob(recordedChunks, { type: mime });
         const a = document.createElement('a');
@@ -2128,6 +2435,7 @@ ${hint}`;
         }, 300);
       };
     } catch (err) {
+      isExportingVideo = false;
       setStatus(`❌ 影片燒錄失敗：${err.message}`);
       exportVideoBtn.disabled = false;
       analyzeBtn.disabled = false;
@@ -2142,13 +2450,16 @@ ${hint}`;
     return (str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
 
-  // 頁面載入時自動還原上次未完成的字幕與輸入狀態
   (function restoreWorkState() {
     try {
       const savedMeta = JSON.parse(localStorage.getItem(CACHE_META_KEY) || 'null');
       if (savedMeta) {
         if (savedMeta.songTitle) songTitleInput.value = savedMeta.songTitle;
         if (savedMeta.songArtist) songArtistInput.value = savedMeta.songArtist;
+        if (savedMeta.customLyrics) {
+          customLyricTextarea.value = savedMeta.customLyrics;
+          customLyricBox.style.display = 'flex';
+        }
         if (savedMeta.contextHint) contextHintInput.value = savedMeta.contextHint;
         if (savedMeta.rangeStart) rangeStartInput.value = savedMeta.rangeStart;
         if (savedMeta.rangeEnd) rangeEndInput.value = savedMeta.rangeEnd;

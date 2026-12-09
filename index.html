@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI 語音雙語＋畫面花字＋演唱會歌詞 字幕器</title>
+  <title>AI 語音雙語＋畫面花字＋演唱會歌詞＋防手震 字幕器</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -47,6 +47,8 @@
       --kr-font: "ELandNice", "Noto Sans KR", sans-serif;
       --zh-color: #ffffff;
       --kr-color: #fde047;
+      --zh-scale: 1;
+      --kr-scale: 1;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; max-width: 920px; margin-inline: auto; }
@@ -87,15 +89,15 @@
     #ovTopBox { top: 4%; }
     #ovBottomBox { bottom: 10%; }
     .ov-text { display: inline-block; padding: 3px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); text-shadow: 0 1px 3px #000, 0 0 6px #000; line-height: 1.38; max-width: 100%; word-break: break-word; }
-    .ov-zh { font-size: 18px; font-weight: 700; color: var(--zh-color); font-family: var(--zh-font); }
-    .ov-orig { font-size: 14px; font-weight: 600; color: var(--kr-color); font-family: var(--kr-font); }
-    .ov-ocr-zh { font-size: 17px; font-weight: 700; color: var(--zh-color); font-family: var(--zh-font); }
+    .ov-zh { font-size: calc(18px * var(--zh-scale)); font-weight: 700; color: var(--zh-color); font-family: var(--zh-font); }
+    .ov-orig { font-size: calc(14px * var(--kr-scale)); font-weight: 600; color: var(--kr-color); font-family: var(--kr-font); }
+    .ov-ocr-zh { font-size: calc(17px * var(--zh-scale)); font-weight: 700; color: var(--zh-color); font-family: var(--zh-font); }
 
     .video-stage:fullscreen { width: 100vw; height: 100vh; max-width: none; border-radius: 0; border: none; display: flex; align-items: center; justify-content: center; background: #000; }
     .video-stage:fullscreen video { width: 100%; height: 100%; max-height: none; object-fit: contain; }
-    .video-stage:fullscreen .ov-zh { font-size: clamp(25px, 3.3vw, 44px); padding: 4px 16px; }
-    .video-stage:fullscreen .ov-orig { font-size: clamp(19px, 2.3vw, 31px); padding: 3px 14px; }
-    .video-stage:fullscreen .ov-ocr-zh { font-size: clamp(23px, 2.9vw, 40px); padding: 4px 16px; }
+    .video-stage:fullscreen .ov-zh { font-size: calc(clamp(25px, 3.3vw, 44px) * var(--zh-scale)); padding: 4px 16px; }
+    .video-stage:fullscreen .ov-orig { font-size: calc(clamp(19px, 2.3vw, 31px) * var(--kr-scale)); padding: 3px 14px; }
+    .video-stage:fullscreen .ov-ocr-zh { font-size: calc(clamp(23px, 2.9vw, 40px) * var(--zh-scale)); padding: 4px 16px; }
 
     .fs-exit-btn { display: none; position: absolute; top: 16px; right: 16px; z-index: 20; background: rgba(15, 23, 42, 0.75); color: #fff; border: 1px solid #475569; padding: 8px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; }
     .video-stage:fullscreen .fs-exit-btn { display: block; }
@@ -108,12 +110,12 @@
     .audio-badge { font-family: monospace; background: #0284c7; color: #fff; padding: 2px 8px; border-radius: 99px; font-size: 11px; min-width: 44px; text-align: center; }
     .audio-bar.stab-bar .audio-badge { background: #059669; }
 
-    .style-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
+    .style-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
     .style-cell { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; }
     .style-cell label { white-space: nowrap; font-weight: 600; }
     .style-cell select { min-width: 0; flex: 1; padding: 6px 8px; font-size: 12px; }
     .style-cell input[type="range"] { flex: 1; min-width: 70px; accent-color: var(--accent); cursor: pointer; }
-    .pos-val { font-family: monospace; font-size: 11px; color: var(--accent); min-width: 32px; text-align: right; }
+    .pos-val { font-family: monospace; font-size: 11px; color: var(--accent); min-width: 38px; text-align: right; }
     .color-picker-wrap { display: flex; align-items: center; gap: 4px; }
     input[type="color"] { width: 32px; height: 28px; padding: 0; border: 1px solid #475569; border-radius: 6px; background: transparent; cursor: pointer; }
     .swatch-btn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #94a3b8; padding: 0; cursor: pointer; flex-shrink: 0; }
@@ -168,11 +170,11 @@
     <input type="text" id="contextHint" placeholder="場景/人名提示（選填，例：정은지 콘서트 Talk）">
   </div>
 
-  <!-- 指定時間區間控制 -->
+  <!-- 指定辨識時間區間控制 -->
   <div class="row">
     <div class="box-group">
       <div class="box-title">
-        <span>⏱️ 指定處理時間區間（選填，留空則處理整支影片；可分段執行並自動合併字幕）</span>
+        <span>⏱️ 指定辨識處理時間區間（選填，留空則辨識整支影片；可分段執行並自動合併字幕）</span>
         <div style="display:flex; gap:6px;">
           <button type="button" class="btn-mini" id="setStartNowBtn">📍 設當前為起點</button>
           <button type="button" class="btn-mini" id="setEndNowBtn">🏁 設當前為終點</button>
@@ -243,7 +245,7 @@
 </div>
 
 <div id="statusBox">
-  <div id="statusText">請貼上金鑰並選擇影片。支援「🎥 數位防手震」與「🔇 壓制尖叫」，預覽與燒錄影片皆會即時套用。</div>
+  <div id="statusText">請貼上金鑰並選擇影片。支援「🎥 數位防手震」、「🔇 壓制尖叫」、「分別調整中／韓字級」與「指定下載片段區間」。</div>
   <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
 </div>
 
@@ -279,7 +281,7 @@
     <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
       <button type="button" id="shiftLyricMinusBtn" class="btn-mini" style="border-color:#831843; color:#f9a8d4;">⏪ 歌詞提前 0.5s</button>
       <button type="button" id="shiftLyricPlusBtn" class="btn-mini" style="border-color:#831843; color:#f9a8d4;">⏩ 歌詞延後 0.5s</button>
-      <button type="button" id="resetPosBtn" class="btn-mini">↺ 重置字幕位置</button>
+      <button type="button" id="resetPosBtn" class="btn-mini">↺ 重置位置與大小</button>
       <input type="file" id="customFontFile" accept=".ttf,.otf,.woff,.woff2" style="display:none;">
       <button type="button" id="uploadFontBtn" class="btn-mini">📂 載入本機字型檔 (.ttf/.otf)</button>
     </div>
@@ -309,6 +311,18 @@
         <option value='"Hada Batang", "Hada Type", "Gowun Batang", serif'>Hada Batang + Hada Type</option>
         <option value='"Gowun Dodum", "Noto Sans KR", sans-serif'>Gowun Dodum（韓系溫柔體）</option>
       </select>
+    </div>
+
+    <div class="style-cell">
+      <label>中文字小：</label>
+      <input type="range" id="zhSizeRange" min="50" max="180" step="5" value="100">
+      <span class="pos-val" id="zhSizeVal">100%</span>
+    </div>
+
+    <div class="style-cell">
+      <label>韓文字小：</label>
+      <input type="range" id="krSizeRange" min="50" max="180" step="5" value="100">
+      <span class="pos-val" id="krSizeVal">100%</span>
     </div>
 
     <div class="style-cell">
@@ -362,14 +376,25 @@
         <option value="zh_only">僅顯示繁體中文</option>
       </select>
     </div>
+  </div>
 
-    <div class="style-cell">
-      <label>燒錄大小：</label>
-      <select id="subSize">
-        <option value="1">標準</option>
-        <option value="1.25">偏大</option>
-        <option value="0.82">偏小</option>
-      </select>
+  <!-- ✂️ 燒錄／下載影片時間區間 -->
+  <div class="box-group" style="border-color:#065f46; background:#051b14;">
+    <div class="box-title" style="color:#6ee7b7;">
+      <span>✂️ 指定燒錄／下載影片時間區間（選填，留空則下載整支影片；適合只剪出單首歌曲或精華段落）</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn-mini" id="setExportStartNowBtn">📍 設為下載起點</button>
+        <button type="button" class="btn-mini" id="setExportEndNowBtn">🏁 設為下載終點</button>
+        <button type="button" class="btn-mini" id="copyAnalyzeRangeBtn">📋 套用上方辨識時段</button>
+        <button type="button" class="btn-mini" id="clearExportRangeBtn">清除</button>
+      </div>
+    </div>
+    <div class="time-range-row">
+      <span style="font-size:12px; color:#a7f3d0;">下載起點：</span>
+      <input type="text" id="exportStartInput" placeholder="00:00">
+      <span style="font-size:12px; color:#a7f3d0;">下載終點：</span>
+      <input type="text" id="exportEndInput" placeholder="整片結尾">
+      <span id="exportRangeHint" style="font-size:11px; color:#6ee7b7; margin-left:4px;">目前範圍：整支影片</span>
     </div>
   </div>
 
@@ -410,6 +435,13 @@
   const setEndNowBtn = document.getElementById('setEndNowBtn');
   const clearRangeBtn = document.getElementById('clearRangeBtn');
   const mergeSubChk = document.getElementById('mergeSubChk');
+  const exportStartInput = document.getElementById('exportStartInput');
+  const exportEndInput = document.getElementById('exportEndInput');
+  const setExportStartNowBtn = document.getElementById('setExportStartNowBtn');
+  const setExportEndNowBtn = document.getElementById('setExportEndNowBtn');
+  const copyAnalyzeRangeBtn = document.getElementById('copyAnalyzeRangeBtn');
+  const clearExportRangeBtn = document.getElementById('clearExportRangeBtn');
+  const exportRangeHint = document.getElementById('exportRangeHint');
   const songTitleInput = document.getElementById('songTitleInput');
   const songArtistInput = document.getElementById('songArtistInput');
   const toggleCustomLyricBoxBtn = document.getElementById('toggleCustomLyricBoxBtn');
@@ -445,6 +477,10 @@
   const cheerSuppressVal = document.getElementById('cheerSuppressVal');
   const zhFontSelect = document.getElementById('zhFont');
   const krFontSelect = document.getElementById('krFont');
+  const zhSizeRange = document.getElementById('zhSizeRange');
+  const zhSizeVal = document.getElementById('zhSizeVal');
+  const krSizeRange = document.getElementById('krSizeRange');
+  const krSizeVal = document.getElementById('krSizeVal');
   const zhColorInput = document.getElementById('zhColor');
   const krColorInput = document.getElementById('krColor');
   const bottomPosRange = document.getElementById('bottomPosRange');
@@ -455,7 +491,6 @@
   const customFontFile = document.getElementById('customFontFile');
   const subOrderSelect = document.getElementById('subOrder');
   const lyricOrderSelect = document.getElementById('lyricOrder');
-  const subSizeSelect = document.getElementById('subSize');
   const downloadSrtBtn = document.getElementById('downloadSrtBtn');
   const exportVideoBtn = document.getElementById('exportVideoBtn');
   const editorPanel = document.getElementById('editorPanel');
@@ -515,7 +550,6 @@
         return { scale: 1, normX: 0, normY: 0 };
       }
 
-      // 若拖曳時間軸跳轉超過 0.4 秒，重置追蹤基準避免畫面猛跳
       if (lastTime >= 0 && Math.abs(videoEl.currentTime - lastTime) > 0.4) {
         reset();
       }
@@ -533,7 +567,6 @@
         return { scale: 1 + t * 0.16, normX: 0, normY: 0 };
       }
 
-      // 區塊搜尋 (-8 ~ +8 像素) 找出前後幀的整體相機平移量 (dx, dy)
       const maxShift = 8;
       const margin = 10;
       let bestDx = 0;
@@ -563,20 +596,17 @@
 
       prevGray = gray;
 
-      // 累積相機軌跡並以低通濾波分離出「有意運鏡」與「高頻手震」
       camX += bestDx;
       camY += bestDy;
 
-      const followAlpha = 0.08 + (1 - t) * 0.28; // 防抖越強，平滑軌跡跟隨越慢，濾除越多抖動
+      const followAlpha = 0.08 + (1 - t) * 0.28;
       smoothX += (camX - smoothX) * followAlpha;
       smoothY += (camY - smoothY) * followAlpha;
 
-      // 修正量 = 平滑軌跡 - 實際手震軌跡
       let corrX = (smoothX - camX) * t;
       let corrY = (smoothY - camY) * t;
 
-      // 限制最大修正幅度不超出放大裁切的安全邊界（避免露出黑邊）
-      const scale = 1 + t * 0.16; // 1.00 ~ 1.16
+      const scale = 1 + t * 0.16;
       const maxSafeNorm = (scale - 1) / (2 * scale);
       const normX = Math.max(-maxSafeNorm, Math.min(maxSafeNorm, corrX / W));
       const normY = Math.max(-maxSafeNorm, Math.min(maxSafeNorm, corrY / H));
@@ -642,7 +672,9 @@
         customLyrics: customLyricTextarea.value,
         contextHint: contextHintInput.value,
         rangeStart: rangeStartInput.value,
-        rangeEnd: rangeEndInput.value
+        rangeEnd: rangeEndInput.value,
+        exportStart: exportStartInput.value,
+        exportEnd: exportEndInput.value
       }));
     } catch (e) {}
   }
@@ -726,9 +758,80 @@
     return { startSec, endSec };
   }
 
+  function getExportTimeRange(totalDuration) {
+    const hasStart = exportStartInput.value.trim() !== '';
+    const hasEnd = exportEndInput.value.trim() !== '';
+    const startParsed = parseTimeStr(exportStartInput.value);
+    const endParsed = parseTimeStr(exportEndInput.value);
+
+    if (hasStart && startParsed === null) {
+      throw new Error('「下載起點」格式不正確，請輸入如 01:20 或 80');
+    }
+    if (hasEnd && endParsed === null) {
+      throw new Error('「下載終點」格式不正確，請輸入如 04:30 或 270');
+    }
+
+    const startSec = startParsed !== null ? Math.min(totalDuration, startParsed) : 0;
+    const endSec = endParsed !== null ? Math.min(totalDuration, endParsed) : totalDuration;
+
+    if (endSec <= startSec + 0.1) {
+      throw new Error('「下載終點」必須大於「下載起點」！');
+    }
+
+    return {
+      startSec,
+      endSec,
+      isPartial: hasStart || hasEnd
+    };
+  }
+
+  function updateExportRangeHint() {
+    const sRaw = exportStartInput.value.trim();
+    const eRaw = exportEndInput.value.trim();
+    const sParsed = parseTimeStr(sRaw);
+    const eParsed = parseTimeStr(eRaw);
+    if (!sRaw && !eRaw) {
+      exportRangeHint.textContent = '目前範圍：整支影片';
+      return;
+    }
+    const sLabel = sParsed !== null ? formatMinSec(sParsed, sRaw.includes('.')) : '00:00';
+    const eLabel = eParsed !== null ? formatMinSec(eParsed, eRaw.includes('.')) : (videoPlayer.duration ? formatMinSec(videoPlayer.duration) : '片尾');
+    if (sParsed !== null && eParsed !== null && eParsed > sParsed) {
+      exportRangeHint.textContent = `目前範圍：${sLabel} ～ ${eLabel}（片段長度 ${formatMinSec(eParsed - sParsed)}）`;
+    } else {
+      exportRangeHint.textContent = `目前範圍：${sLabel} ～ ${eLabel}`;
+    }
+  }
+
   setStartNowBtn.onclick = () => { rangeStartInput.value = formatMinSec(videoPlayer.currentTime); saveWorkState(); };
   setEndNowBtn.onclick = () => { rangeEndInput.value = formatMinSec(videoPlayer.currentTime); saveWorkState(); };
   clearRangeBtn.onclick = () => { rangeStartInput.value = ''; rangeEndInput.value = ''; saveWorkState(); };
+
+  setExportStartNowBtn.onclick = () => {
+    exportStartInput.value = formatMinSec(videoPlayer.currentTime, true);
+    updateExportRangeHint();
+    saveWorkState();
+  };
+  setExportEndNowBtn.onclick = () => {
+    exportEndInput.value = formatMinSec(videoPlayer.currentTime, true);
+    updateExportRangeHint();
+    saveWorkState();
+  };
+  copyAnalyzeRangeBtn.onclick = () => {
+    exportStartInput.value = rangeStartInput.value;
+    exportEndInput.value = rangeEndInput.value;
+    updateExportRangeHint();
+    saveWorkState();
+  };
+  clearExportRangeBtn.onclick = () => {
+    exportStartInput.value = '';
+    exportEndInput.value = '';
+    updateExportRangeHint();
+    saveWorkState();
+  };
+  exportStartInput.addEventListener('input', () => { updateExportRangeHint(); saveWorkState(); });
+  exportEndInput.addEventListener('input', () => { updateExportRangeHint(); saveWorkState(); });
+  videoPlayer.addEventListener('loadedmetadata', updateExportRangeHint);
 
   function shiftLyricTimestamps(deltaSec) {
     const lyricCount = subtitles.filter(s => s.type === 'lyric').length;
@@ -868,6 +971,11 @@
   if (savedKrFont && Array.from(krFontSelect.options).some(o => o.value === savedKrFont)) {
     krFontSelect.value = savedKrFont;
   }
+  const savedZhSize = localStorage.getItem('sub_zh_size_v1');
+  if (savedZhSize !== null) zhSizeRange.value = savedZhSize;
+  const savedKrSize = localStorage.getItem('sub_kr_size_v1');
+  if (savedKrSize !== null) krSizeRange.value = savedKrSize;
+
   const savedZhColor = localStorage.getItem('sub_zh_color_v1');
   if (savedZhColor) zhColorInput.value = savedZhColor;
   const savedKrColor = localStorage.getItem('sub_kr_color_v1');
@@ -877,6 +985,25 @@
   if (savedBottomPos !== null) bottomPosRange.value = savedBottomPos;
   const savedTopPos = localStorage.getItem('sub_top_pos_v1');
   if (savedTopPos !== null) topPosRange.value = savedTopPos;
+
+  function applySubtitleSizes() {
+    const zPct = Math.max(50, Math.min(180, Number(zhSizeRange.value) || 100));
+    const kPct = Math.max(50, Math.min(180, Number(krSizeRange.value) || 100));
+    zhSizeRange.value = zPct;
+    krSizeRange.value = kPct;
+    zhSizeVal.textContent = `${zPct}%`;
+    krSizeVal.textContent = `${kPct}%`;
+
+    document.documentElement.style.setProperty('--zh-scale', String(zPct / 100));
+    document.documentElement.style.setProperty('--kr-scale', String(kPct / 100));
+
+    localStorage.setItem('sub_zh_size_v1', String(zPct));
+    localStorage.setItem('sub_kr_size_v1', String(kPct));
+  }
+
+  zhSizeRange.addEventListener('input', applySubtitleSizes);
+  krSizeRange.addEventListener('input', applySubtitleSizes);
+  applySubtitleSizes();
 
   function applySubtitlePositions() {
     const bPct = Math.max(2, Math.min(85, Number(bottomPosRange.value) || 10));
@@ -905,9 +1032,12 @@
   resetPosBtn.onclick = () => {
     bottomPosRange.value = 10;
     topPosRange.value = 4;
+    zhSizeRange.value = 100;
+    krSizeRange.value = 100;
     applySubtitlePositions();
+    applySubtitleSizes();
     syncNativeVttTrack();
-    setStatus('↺ 已將人聲字幕（距底 10%）與畫面花字（距頂 4%）恢復為預設位置。');
+    setStatus('↺ 已將人聲字幕（距底 10%）、花字（距頂 4%）與中／韓字級（100%）恢復為預設值。');
   };
 
   function bindVerticalDrag(boxEl, isBottomAnchor) {
@@ -2292,12 +2422,29 @@ ${hint}`;
 
   exportVideoBtn.onclick = async () => {
     if (!subtitles.length) return alert('請先生成字幕！');
+    const totalDuration = videoPlayer.duration;
+    if (!totalDuration || isNaN(totalDuration)) return alert('請先載入影片檔案！');
+
+    let exportRange;
+    try {
+      exportRange = getExportTimeRange(totalDuration);
+    } catch (e) {
+      return alert(e.message);
+    }
+
+    const { startSec: expStart, endSec: expEnd, isPartial } = exportRange;
+    const expSpan = Math.max(0.2, expEnd - expStart);
+
     clearSingleLinePreview();
     isExportingVideo = true;
     stabTracker.reset();
     exportVideoBtn.disabled = true;
     analyzeBtn.disabled = true;
     fetchLyricsBtn.disabled = true;
+
+    let animId = null;
+    let stopGuardTimer = null;
+    let finishingExport = false;
 
     try {
       initAudioProcessingGraph();
@@ -2307,6 +2454,8 @@ ${hint}`;
       const chosenKrFont = krFontSelect.value;
       const chosenZhColor = zhColorInput.value;
       const chosenKrColor = krColorInput.value;
+      const zhScale = (Math.max(50, Math.min(180, Number(zhSizeRange.value) || 100))) / 100;
+      const krScale = (Math.max(50, Math.min(180, Number(krSizeRange.value) || 100))) / 100;
       const bottomPct = (Math.max(2, Math.min(85, Number(bottomPosRange.value) || 10))) / 100;
       const topPct = (Math.max(2, Math.min(85, Number(topPosRange.value) || 4))) / 100;
       const stabPct = Number(stabilizeRange.value) || 0;
@@ -2318,7 +2467,7 @@ ${hint}`;
 
       await videoPlayer.pause();
       isProgrammaticSeek = true;
-      await seekVideoSafe(videoPlayer, 0);
+      await seekVideoSafe(videoPlayer, expStart);
       stabTracker.reset();
 
       const w = videoPlayer.videoWidth || 1280;
@@ -2345,14 +2494,32 @@ ${hint}`;
       const recordedChunks = [];
       recorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
 
-      const scale = Number(subSizeSelect.value);
       const isThinZh = chosenZhFont.includes('ChenYuluoyan');
       const isThinKr = chosenKrFont.includes('HSHwalkong') || chosenKrFont.includes('Hada');
-      const zhFontSize = Math.max(20, Math.round(h * 0.045 * scale * (isThinZh ? 1.12 : 1.0)));
-      const origFontSize = Math.max(15, Math.round(h * 0.032 * scale * (isThinKr ? 1.08 : 1.0)));
+      const zhFontSize = Math.max(14, Math.round(h * 0.045 * zhScale * (isThinZh ? 1.12 : 1.0)));
+      const origFontSize = Math.max(12, Math.round(h * 0.032 * krScale * (isThinKr ? 1.08 : 1.0)));
 
-      let animId;
+      const finishRecording = () => {
+        if (finishingExport) return;
+        finishingExport = true;
+        if (stopGuardTimer) {
+          clearInterval(stopGuardTimer);
+          stopGuardTimer = null;
+        }
+        cancelAnimationFrame(animId);
+        videoPlayer.pause();
+        setTimeout(() => {
+          if (recorder.state !== 'inactive') recorder.stop();
+        }, 250);
+      };
+
       const drawFrame = () => {
+        const t = videoPlayer.currentTime;
+        if (t >= expEnd) {
+          finishRecording();
+          return;
+        }
+
         if (stabPct > 0) {
           const { scale: sScale, normX, normY } = stabTracker.step(videoPlayer, stabPct);
           ctx.fillStyle = '#000';
@@ -2366,7 +2533,6 @@ ${hint}`;
           ctx.drawImage(videoPlayer, 0, 0, w, h);
         }
 
-        const t = videoPlayer.currentTime;
         const maxW = w * 0.9;
         ctx.textAlign = 'center';
 
@@ -2401,25 +2567,34 @@ ${hint}`;
           drawWrappedText(ctx, activeOcr.zh, w / 2, topY, maxW, zhFontSize * 1.28, chosenZhColor, true, isThinZh);
         }
 
-        const pct = videoPlayer.duration ? Math.round((t / videoPlayer.duration) * 100) : 0;
-        setStatus(`正在燒錄字幕並錄製影片（防手震 ${stabPct}%、歡呼壓制 ${cheerSuppressRange.value}%）：${pct}%`, pct);
+        const pct = Math.max(0, Math.min(100, Math.round(((t - expStart) / expSpan) * 100)));
+        const rangeLabel = isPartial ? `${formatMinSec(expStart)}～${formatMinSec(expEnd)} ` : '';
+        setStatus(`正在燒錄字幕並錄製影片（${rangeLabel}中文 ${zhSizeRange.value}%、韓文 ${krSizeRange.value}%、防手震 ${stabPct}%）：${pct}%`, pct);
 
-        if (!videoPlayer.ended && !videoPlayer.paused) {
+        if (!videoPlayer.ended && !videoPlayer.paused && !finishingExport) {
           animId = requestAnimationFrame(drawFrame);
         }
       };
 
       recorder.onstop = () => {
         cancelAnimationFrame(animId);
+        if (stopGuardTimer) {
+          clearInterval(stopGuardTimer);
+          stopGuardTimer = null;
+        }
         isExportingVideo = false;
         const ext = mime.includes('mp4') ? 'mp4' : 'webm';
         const outBlob = new Blob(recordedChunks, { type: mime });
         const a = document.createElement('a');
         const baseName = (videoFileInput.files?.[0]?.name || 'video').replace(/\.[^.]+$/, '');
+        const tag = isPartial
+          ? `_${formatMinSec(expStart).replace(':', 'm')}s-${formatMinSec(expEnd).replace(':', 'm')}s`
+          : '';
+        const outName = `${baseName}_雙軌字幕${tag}.${ext}`;
         a.href = URL.createObjectURL(outBlob);
-        a.download = `${baseName}_雙軌字幕.${ext}`;
+        a.download = outName;
         a.click();
-        setStatus(`🎉 影片燒錄完成並已開始下載（${baseName}_雙軌字幕.${ext}）！`, 100);
+        setStatus(`🎉 影片燒錄完成並已開始下載（${outName}）！`, 100);
         exportVideoBtn.disabled = false;
         analyzeBtn.disabled = false;
         fetchLyricsBtn.disabled = false;
@@ -2429,13 +2604,16 @@ ${hint}`;
       await videoPlayer.play();
       drawFrame();
 
-      videoPlayer.onended = () => {
-        setTimeout(() => {
-          if (recorder.state !== 'inactive') recorder.stop();
-        }, 300);
-      };
+      stopGuardTimer = setInterval(() => {
+        if (videoPlayer.currentTime >= expEnd || videoPlayer.ended) {
+          finishRecording();
+        }
+      }, 40);
+
+      videoPlayer.onended = finishRecording;
     } catch (err) {
       isExportingVideo = false;
+      if (stopGuardTimer) clearInterval(stopGuardTimer);
       setStatus(`❌ 影片燒錄失敗：${err.message}`);
       exportVideoBtn.disabled = false;
       analyzeBtn.disabled = false;
@@ -2463,6 +2641,9 @@ ${hint}`;
         if (savedMeta.contextHint) contextHintInput.value = savedMeta.contextHint;
         if (savedMeta.rangeStart) rangeStartInput.value = savedMeta.rangeStart;
         if (savedMeta.rangeEnd) rangeEndInput.value = savedMeta.rangeEnd;
+        if (savedMeta.exportStart) exportStartInput.value = savedMeta.exportStart;
+        if (savedMeta.exportEnd) exportEndInput.value = savedMeta.exportEnd;
+        updateExportRangeHint();
       }
       const savedSubs = JSON.parse(localStorage.getItem(CACHE_SUBS_KEY) || '[]');
       if (Array.isArray(savedSubs) && savedSubs.length > 0) {
